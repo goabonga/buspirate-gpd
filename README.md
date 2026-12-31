@@ -67,6 +67,22 @@ pins. What the daemon answered is shown.
   rather than driven while the outputs are open drain.
 - Several buspirate share the one device: each shows what the others did.
 
+`c` opens the settings of the mode the device is in; `Enter` applies them,
+`Esc` or the close button leaves them as they are. In it `Up`, `Down` and
+`Tab` move between the settings, `Left` and `Right` step through the choices
+of one and `Space` lists them.
+
+| Mode | Settings |
+| ---- | -------- |
+| I2C | speed: 5, 50, 100 or 400 kHz |
+| SPI | speed: 30, 125, 250 kHz, 1, 2, 2.6, 4 or 8 MHz; clock idle low or high; data out on the idle to active or the active to idle edge; input sampled at the middle or the end; outputs open drain or 3.3 V |
+| UART | speed: 300 to 1000000 bit/s; format 8N, 8E, 8O or 9N; 1 or 2 stop bits; line idle high or low; outputs open drain or 3.3 V |
+
+Entering a mode puts its settings back to those the Bus Pirate starts it
+with: I2C at 400 kHz; SPI at 125 kHz, clock idle low, data out on the active
+to idle edge, sampled at the middle, open drain; UART at 300 bit/s, 8N, 1
+stop bit, idle high, open drain.
+
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why — a serial port
 that did not answer as a Bus Pirate v3 is named — and keeps asking: a device
@@ -215,6 +231,7 @@ DeviceAllow=char-ttyACM rw
 | `u` | switch the pull-up resistors on or off |
 | `a` | drive AUX high or low (bus modes) |
 | `e` | drive CS high or low (bus modes) |
+| `c` | change the settings of the mode |
 | `r` | look for a Bus Pirate again |
 | `Up`, `k` | scroll the log up |
 | `Down`, `j` | scroll the log down |
@@ -241,8 +258,8 @@ buspirate --check-config                                  # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
 `page-down`, `top`, `bottom`, `mode-hiz`, `mode-spi`, `mode-i2c`,
-`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`) to a shortcut or to a
-list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`) to a
+shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
