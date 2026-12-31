@@ -8,7 +8,7 @@
 #include <string.h>
 
 static const char usage[] =
-    "Usage: buspirate [--ascii] [--no-color]\n"
+    "Usage: buspirate [--ascii] [--no-color] [--socket PATH]\n"
     "       buspirate --help | --version | --dump-config | --check-config\n";
 
 static int check_config(FILE *out, FILE *err)
@@ -29,12 +29,16 @@ int buspirate_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 {
 	int i = 1;
 
-	/* ctui reads these two variables when the interface starts. */
+	/* ctui reads the first two variables when the interface starts, and
+	 * the interface the third. */
 	for (; i < argc; i++) {
 		if (strcmp(argv[i], "--ascii") == 0)
 			setenv("CTUI_ASCII", "1", 1);
 		else if (strcmp(argv[i], "--no-color") == 0)
 			setenv("NO_COLOR", "1", 1);
+		else if (strcmp(argv[i], "--socket") == 0 && i + 1 < argc &&
+			 argv[i + 1][0])
+			setenv("BUSPIRATE_GPD_SOCKET", argv[++i], 1);
 		else
 			break;
 	}
@@ -49,8 +53,11 @@ int buspirate_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 		fputs(usage, out);
 		fputs("\nA companion terminal application for the Bus Pirate "
 		      "debugging tool.\n\n"
-		      "  --ascii     draw with ASCII characters only\n"
-		      "  --no-color  do not use colours (as NO_COLOR does)\n\n"
+		      "  --ascii        draw with ASCII characters only\n"
+		      "  --no-color     do not use colours (as NO_COLOR does)\n"
+		      "  --socket PATH  ask the buspirate-daemon listening on "
+		      "PATH\n"
+		      "                 (as BUSPIRATE_GPD_SOCKET does)\n\n"
 		      "Defaults: F1 or ? shows the shortcuts; q or Ctrl+Q "
 		      "quits.\n",
 		      out);
