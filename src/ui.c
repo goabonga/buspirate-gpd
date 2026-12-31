@@ -5,6 +5,7 @@
 #include "client.h"
 #include "config.h"
 #include "help.h"
+#include "request.h"
 #include "socket.h"
 #include "view.h"
 
@@ -80,6 +81,7 @@ struct ui {
 	char answer[256];
 	bool failed;
 	buspirate_gpd_help help;
+	buspirate_gpd_request request;
 };
 
 static double now_seconds(void)
@@ -125,6 +127,14 @@ static void fetch(struct ui *ui)
 					  entry->message);
 	}
 	ui->shown = ui->log.next;
+}
+
+/* A dialog is about the mode it was opened in: it goes with it. */
+static void drop_stale_request(struct ui *ui)
+{
+	if (ui->request.kind && (ui->error || !ui->state.present ||
+				 ui->state.mode != ui->request.mode))
+		ui->request.kind = BUSPIRATE_GPD_REQUEST_NONE;
 }
 
 /* Has the daemon run an operation, keeps what it answered and asks for the
@@ -287,6 +297,7 @@ static void draw(struct ui *ui)
 	if (LINES > 1)
 		ctui_statusbar_draw(LINES - 1, left, ui->answer[0] ? 3 : 2,
 				    right, 1);
+	buspirate_gpd_request_draw(&ui->request, LINES, COLS);
 	buspirate_gpd_help_draw(&ui->help);
 	ctui_style_end();
 	refresh();
@@ -305,8 +316,32 @@ static void click_tab(struct ui *ui, int x)
 		enter_mode(ui, (uint32_t)tab);
 }
 
+/* Runs the request a dialog made. */
+static void requested(struct ui *ui, enum buspirate_gpd_request_event event,
+		      const struct buspirate_gpd_command *command)
+{
+	if (event == BUSPIRATE_GPD_REQUEST_READY)
+		run(ui, command);
+}
+
+/* Opens the dialog of the settings of the mode, or says why not. */
+static void configure(struct ui *ui)
+{
+	ui->failed = false;
+	ui->answer[0] = '\0';
+	if (ui->error || !ui->state.present) {
+		/* The daemon says it best. */
+		run(ui, &(struct buspirate_gpd_command){
+			    .op = BUSPIRATE_GPD_OP_CONFIGURE});
+		return;
+	}
+	ui->failed = !buspirate_gpd_request_configure(
+	    &ui->request, &ui->state, ui->answer, sizeof(ui->answer));
+}
+
 static void mouse(struct ui *ui)
 {
+	struct buspirate_gpd_command command;
 	MEVENT event;
 
 	/* One KEY_MOUSE can stand for several queued events. */
@@ -314,6 +349,12 @@ static void mouse(struct ui *ui)
 		if (ui->help.open)
 			buspirate_gpd_help_mouse(&ui->help, event.y, event.x,
 						 event.bstate, LINES, COLS);
+		else if (ui->request.kind)
+			requested(ui,
+				  buspirate_gpd_request_mouse(
+				      &ui->request, event.y, event.x,
+				      event.bstate, LINES, COLS, &command),
+				  &command);
 		else if (event.y == 0 && (event.bstate & BUTTON1_PRESSED))
 			click_tab(ui, event.x);
 		else if (event.bstate & BUTTON4_PRESSED)
@@ -350,9 +391,17 @@ static bool key(struct ui *ui, int pressed)
 	buspirate_gpd_action action =
 	    buspirate_gpd_config_action(ui->config, pressed);
 
-	if (ui->help.open)
+	if (ui->help.open) {
 		buspirate_gpd_help_key(&ui->help, pressed, LINES, COLS);
-	else if (action == BUSPIRATE_GPD_ACT_HELP)
+	} else if (ui->request.kind) {
+		/* The keys belong to the dialog while it is open. */
+		struct buspirate_gpd_command command;
+
+		requested(
+		    ui,
+		    buspirate_gpd_request_key(&ui->request, pressed, &command),
+		    &command);
+	} else if (action == BUSPIRATE_GPD_ACT_HELP)
 		buspirate_gpd_help_open(&ui->help);
 	else if (action == BUSPIRATE_GPD_ACT_QUIT)
 		return false;
@@ -363,6 +412,8 @@ static bool key(struct ui *ui, int pressed)
 	else if (action == BUSPIRATE_GPD_ACT_PROBE)
 		run(ui, &(struct buspirate_gpd_command){
 			    .op = BUSPIRATE_GPD_OP_PROBE});
+	else if (action == BUSPIRATE_GPD_ACT_CONFIGURE)
+		configure(ui);
 	else if (log_key(action) && ui->log_box.height > 0)
 		ctui_logview_key(&ui->lines, log_key(action), ui->log_box.width,
 				 ui->log_box.height);
@@ -376,6 +427,7 @@ static int loop(struct ui *ui)
 	while (!quit) {
 		if (now_seconds() - ui->asked >= REFRESH_S)
 			fetch(ui);
+		drop_stale_request(ui);
 		draw(ui);
 		int pressed = getch();
 		if (pressed == KEY_RESIZE)
