@@ -43,8 +43,9 @@ format-check: ## Check the formatting without modifying files.
 lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude
 
-install: all ## Install buspirate under PREFIX, honouring DESTDIR.
+install: all ## Install buspirate and its manual page under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
+	install -Dm644 doc/buspirate.1 $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
