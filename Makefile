@@ -55,6 +55,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/buspira
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
+	$(BUILD)/buspirate --dump-config | cmp - examples/config.toml
 	$(PYTHON) tests/test_ui.py $(BUILD)/buspirate
 	sh tests/test-install.sh
 
