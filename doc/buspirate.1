@@ -22,8 +22,8 @@ buspirate \- a companion terminal application for the Bus Pirate debugging tool
 A companion terminal application for the Bus Pirate debugging tool.
 buspirate is the interface of \fBbuspirate-daemon\fR(8), which detects a
 Bus Pirate v3.6 and holds its serial port.
-It has no feature beyond what is described here yet: it does not act on the
-device.
+It has no feature beyond what is described here yet: it does not write to a
+bus.
 It needs an interactive terminal.
 .PP
 buspirate asks the daemon twice a second and shows:
@@ -41,10 +41,29 @@ voltage on the ADC probe;
 .IP \(bu 2
 the log of the daemon: what it did to the device and the bytes exchanged.
 .PP
+From there the keys enter a bus mode (HiZ, SPI, I2C or UART) and switch the
+power supplies, the pull-up resistors and, in a bus mode, the AUX and CS
+pins.
+What the daemon answered is shown.
+.IP \(bu 2
+Nothing is ever switched on its own: starting or quitting buspirate changes
+nothing on the device, and a supply, the pull-ups or a pin only change when
+their key is pressed.
+.IP \(bu 2
+Entering a mode, HiZ included, turns the supplies and the pull-ups off.
+.IP \(bu 2
+In a bus mode the Bus Pirate sets the supplies, the pull-ups, AUX and CS
+with one command: the first switch of any of them also drives AUX low and
+leaves CS high, until those are switched themselves.
+CS high is released rather than driven while the outputs are open drain.
+.IP \(bu 2
+Several buspirate share the one device: each shows what the others did.
+.PP
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why, and keeps
 asking: a device or a daemon that comes back is shown again.
-A serial port that did not answer as a Bus Pirate v3 is named.
+A serial port that did not answer as a Bus Pirate v3 is named; the daemon
+does not probe it again until it is plugged in again or \fBr\fR is pressed.
 .PP
 Only the Bus Pirate v3 hardware is supported: the v3.6, and the v3a, v3b
 and v3.5 that run the same firmware.
@@ -59,6 +78,27 @@ Close the keyboard shortcuts.
 .TP
 .BR q ", " Ctrl+Q
 Quit.
+.TP
+.B 1
+Enter HiZ: everything off, the pins and the probe are read.
+.TP
+.BR 2 ", " 3 ", " 4
+Enter the SPI, the I2C or the UART mode.
+.TP
+.B p
+Switch the power supplies on or off.
+.TP
+.B u
+Switch the pull-up resistors on or off.
+.TP
+.B a
+Drive AUX high or low, in a bus mode.
+.TP
+.B e
+Drive CS high or low, in a bus mode.
+.TP
+.B r
+Look for a Bus Pirate again: the daemon probes the ports it gave up on.
 .TP
 .BR Up ", " k
 Scroll the log up.
@@ -75,7 +115,8 @@ Go to the oldest line of the log.
 .B End
 Go to the newest line and follow the log again.
 .PP
-The mouse wheel scrolls the log too.
+The mouse wheel scrolls the log too, and a click on the name of a mode
+enters it.
 .SH "OPTIONS"
 .TP
 .B \-\-ascii
@@ -115,7 +156,9 @@ buspirate \-\-check\-config
 .TP
 \fB[keybindings]\fR
 Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
-\fBpage\-up\fR, \fBpage\-down\fR, \fBtop\fR, \fBbottom\fR) to a
+\fBpage\-up\fR, \fBpage\-down\fR, \fBtop\fR, \fBbottom\fR,
+\fBmode\-hiz\fR, \fBmode\-spi\fR, \fBmode\-i2c\fR, \fBmode\-uart\fR,
+\fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR) to a
 shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
