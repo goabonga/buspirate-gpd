@@ -9,6 +9,20 @@ A companion terminal application for the Bus Pirate debugging tool.
 buspirate has no feature beyond what is described here yet: it does not
 talk to a device.
 
+## Requirements
+
+- [ctui](https://github.com/goabonga/ctui) >= 0.2.0, found with
+  `pkg-config`, and ncursesw;
+- Python 3 for the interface tests.
+
+## Usage
+
+```bash
+buspirate
+buspirate --help
+buspirate --version
+```
+
 ## Build
 
 ```bash
@@ -30,6 +44,7 @@ make test
 
 The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer;
 pass `SANITIZE=` to disable them on platforms that reject them.
+The interface tests drive the program in a pseudo-terminal.
 `make test` also stages `make install` and checks the manual page.
 
 ## Code quality
