@@ -2,7 +2,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Chris <goabonga@pm.me>
 
-"""Drive the buspirate-gpd interface in a pseudo-terminal: python3 test_ui.py BINARY."""
+"""Drive the buspirate-gpd interface in a pseudo-terminal:
+python3 test_ui.py BINARY DAEMON FAKE_BUSPIRATE.
+
+The interface is always given a socket of the test, with or without a
+buspirate-daemon holding a simulated device behind it.
+"""
 
 import fcntl
 import os
@@ -17,13 +22,21 @@ import termios
 import time
 import unittest
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpd  # noqa: E402
+import term  # noqa: E402
+
 BINARY = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/buspirate"
+DAEMON = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/buspirate-daemon"
+FAKE = os.path.abspath(sys.argv.pop(1)) if len(sys.argv) > 1 else "build/fake_buspirate"
 
 
 class UiTests(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.TemporaryDirectory()
         self.addCleanup(self.home.cleanup)
+        self.socket = os.path.join(self.home.name, "d.sock")
 
     def configure(self, text):
         folder = os.path.join(self.home.name, "buspirate-gpd")
@@ -37,7 +50,8 @@ class UiTests(unittest.TestCase):
         if pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
             env = dict(os.environ, TERM="xterm-256color", LC_ALL=locale,
-                       XDG_CONFIG_HOME=self.home.name)
+                       XDG_CONFIG_HOME=self.home.name,
+                       BUSPIRATE_GPD_SOCKET=self.socket)
             env.pop("NO_COLOR", None)
             env.pop("CTUI_ASCII", None)
             env.update(extra)
@@ -209,6 +223,182 @@ class UiTests(unittest.TestCase):
         pid, master = self.spawn()
         self.read_until(master, b"colours: unknown configuration table")
         self.assertEqual(self.wait_exit(pid, master), 1)
+
+
+
+class Session:
+    """The interface in a pseudo-terminal, and what it shows."""
+
+    def __init__(self, test, rows=30, columns=100, args=()):
+        self.test = test
+        self.pid, self.master = test.spawn(rows=rows, columns=columns, args=args)
+        self.screen = term.Screen(rows, columns)
+
+    def pump(self, delay=0.05):
+        if select.select([self.master], [], [], delay)[0]:
+            try:
+                self.screen.feed(os.read(self.master, 65536))
+            except OSError:
+                pass
+
+    def words(self):
+        """The words on the screen, without the frames nor the line breaks:
+        a text that was wrapped reads as it was written."""
+        text = self.screen.text()
+        for frame in "\u2502|\u2588":
+            text = text.replace(frame, " ")
+        # The dividers of the bars are private use characters.
+        text = "".join(" " if "\ue000" <= c <= "\uf8ff" else c for c in text)
+        return " ".join(text.split())
+
+    def wait(self, *needles, timeout=10, gone=()):
+        """Waits until the screen shows every needle and none of gone, and
+        returns its words."""
+        end = time.monotonic() + timeout
+        while True:
+            self.pump()
+            text = self.words()
+            if all(n in text for n in needles) and not any(n in text for n in gone):
+                return text
+            if time.monotonic() > end:
+                self.test.fail(f"{needles!r} not shown, or {gone!r} still shown:\n{self.screen.text()}")
+
+    def settle(self, delay=0.4):
+        end = time.monotonic() + delay
+        while time.monotonic() < end:
+            self.pump()
+        return self.words()
+
+    def keys(self, data):
+        os.write(self.master, data if isinstance(data, bytes) else data.encode())
+
+    def click(self, y, x):
+        self.keys(f"\x1b[<0;{x + 1};{y + 1}M\x1b[<0;{x + 1};{y + 1}m")
+
+    def wheel(self, y, x, up):
+        self.keys(f"\x1b[<{64 if up else 65};{x + 1};{y + 1}M")
+
+    def quit(self):
+        self.keys("q")
+        self.test.assertEqual(self.test.wait_exit(self.pid, self.master), 0)
+
+
+class DeviceTests(UiTests):
+    """The interface in front of a daemon and of a simulated Bus Pirate."""
+
+    def start_daemon(self):
+        config = os.path.join(self.home.name, "daemon.toml")
+        open(config, "w").close()
+        daemon = bpd.Daemon(DAEMON, self.home.name, self.socket, "--config", config)
+        self.addCleanup(daemon.stop)
+        return daemon
+
+    def plug(self, name="ttyUSB0", kind="v3"):
+        fake = bpd.FakeBusPirate(FAKE, self.home.name, name, kind)
+        self.addCleanup(fake.unplug)
+        return fake
+
+    def session(self, **spawn):
+        """A device, a daemon holding it and the interface showing it."""
+        self.fake = self.plug()
+        self.daemon = self.start_daemon()
+        ui = Session(self, **spawn)
+        ui.wait("Bus Pirate v3.5 on")
+        return ui
+
+    def test_says_that_the_daemon_is_not_running(self):
+        ui = Session(self)
+        ui.wait("buspirate-daemon is not running", "no daemon", "Socket /",
+                self.socket[:40], "start buspirate-daemon")
+        ui.quit()
+
+    def test_shows_the_device_and_its_log(self):
+        ui = self.session()
+        ui.wait("Firmware v6.1 r1676, bootloader 4.4", "probe 3.30 V",
+                "Mode HiZ Outputs power supplies off, pull-ups off",
+                "Pins AUX high, MOSI low, CLK high, MISO low, CS high",
+                # What the daemon logged when it took the device.
+                "the supplies and the pull-ups are off")
+        ui.quit()
+
+    def test_follows_the_device_and_the_daemon(self):
+        self.daemon = self.start_daemon()
+        ui = Session(self)
+        ui.wait("no Bus Pirate", "no device", "no serial port of an FT232R adapter is plugged in")
+        fake = self.plug()
+        ui.wait("Bus Pirate v3.5 on", gone=["no Bus Pirate", "no device"])
+        fake.unplug()
+        ui.wait("no Bus Pirate", "was unplugged", gone=["24FJ64GA002"])
+        self.daemon.stop()
+        ui.wait("buspirate-daemon is not running", gone=["no Bus Pirate"])
+        # A daemon started again is found again, with a log of its own.
+        self.plug("ttyUSB1", "community")
+        self.start_daemon()
+        ui.wait("Community Firmware v7.1", gone=["is not running"])
+        ui.quit()
+
+    def test_says_why_a_port_is_not_a_bus_pirate(self):
+        self.plug(kind="silent")
+        self.start_daemon()
+        ui = Session(self)
+        ui.wait("no Bus Pirate", "no Bus Pirate answered the probe")
+        ui.quit()
+
+    def test_scrolls_the_log(self):
+        ui = self.session(rows=20)
+        oldest, newest = "bootloader 4.4;", "UART mode entered"
+        for mode in (bpd.SPI, bpd.I2C) * 7 + (bpd.UART,):
+            self.assertEqual(bpd.command(self.socket, bpd.OP_MODE, mode=mode)[0], bpd.OK)
+        ui.wait(newest, gone=[oldest])
+        ui.keys("\x1bOH")  # Home: the oldest line
+        ui.wait(oldest, gone=[newest])
+        ui.keys("\x1bOF")  # End: the newest
+        ui.wait(newest, gone=[oldest])
+        ui.keys("\x1b[5~\x1b[5~\x1b[5~")  # PageUp
+        ui.wait(oldest, gone=[newest])
+        ui.keys("\x1b[6~\x1b[6~\x1b[6~")
+        ui.wait(newest, gone=[oldest])
+        ui.keys("kkkkkkkkkk")
+        ui.wait(oldest, gone=[newest])
+        ui.keys("jjjjjjjjjj")
+        ui.wait(newest, gone=[oldest])
+        y, x = ui.screen.find("mode entered")
+        for _ in range(8):
+            ui.wheel(y, x, up=True)
+        ui.wait(oldest, gone=[newest])
+        for _ in range(8):
+            ui.wheel(y, x, up=False)
+        ui.wait(newest, gone=[oldest])
+        ui.quit()
+
+    def test_the_shortcuts_list_the_log_keys(self):
+        ui = self.session()
+        ui.keys("?")
+        ui.wait("Keyboard shortcuts", "Up / k Scroll the log up",
+                "End Go to the newest line")
+        ui.keys("\x1b")
+        ui.wait(gone=["Keyboard shortcuts"])
+        ui.quit()
+
+    def test_a_small_terminal_keeps_working(self):
+        self.plug()
+        self.start_daemon()
+        for rows, columns in ((6, 30), (3, 12), (1, 5)):
+            ui = Session(self, rows=rows, columns=columns)
+            if rows == 6:
+                ui.wait("Bus Pirate v3.5", "HiZ")
+            ui.settle()
+            ui.keys("\x1b[5~kj?")
+            ui.settle()
+            ui.keys("\x1b")
+            ui.settle()
+            ui.quit()
+
+
+# The tests of UiTests run once, not again from its subclass.
+DeviceTests.__test__ = True
+for name in [n for n in dir(UiTests) if n.startswith("test_")]:
+    setattr(DeviceTests, name, None)
 
 
 if __name__ == "__main__":
