@@ -6,12 +6,23 @@
 buspirate \- a companion terminal application for the Bus Pirate debugging tool
 .SH "SYNOPSIS"
 .B buspirate
-.B \-\-version
+.br
+.B buspirate \-\-help
+.br
+.B buspirate \-\-version
 .SH "DESCRIPTION"
 A companion terminal application for the Bus Pirate debugging tool.
 It has no feature beyond what is described here yet: it does not talk
 to a device.
+It needs an interactive terminal.
+.SH "KEYS"
+.TP
+.BR q ", " Ctrl+Q
+Quit.
 .SH "OPTIONS"
+.TP
+.BR \-h ", " \-\-help
+Print the usage and exit.
 .TP
 .B \-\-version
 Print the version of buspirate and exit.
@@ -19,6 +30,9 @@ Print the version of buspirate and exit.
 .TP
 .B 0
 Success.
+.TP
+.B 1
+The terminal is not interactive or cannot be initialised.
 .TP
 .B 2
 Invalid command line; the usage is printed on the standard error.
