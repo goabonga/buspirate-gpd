@@ -4,7 +4,8 @@
 /*
  * Unit tests of the dialogs of the operations. `test_request --close KIND
  * LINES COLS` prints the cell "y x" of the close button of a dialog (spi,
- * i2c or uart settings), for the pseudo-terminal tests.
+ * i2c or uart settings, or transfer for the I2C transfer), for the
+ * pseudo-terminal tests.
  */
 
 #include "request.h"
@@ -151,6 +152,109 @@ static void test_uart(void)
 	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_OPEN && request.error[0]);
 }
 
+/* Opens the transfer dialog of a mode, what was typed before kept. */
+static bool transfer(uint32_t mode)
+{
+	buspirate_gpd_state_init(&state);
+	state.present = true;
+	buspirate_gpd_state_enter(&state, mode);
+	error[0] = '\0';
+	return buspirate_gpd_request_transfer(&request, &state, error,
+					      sizeof(error));
+}
+
+static bool refused(const char *why)
+{
+	return key('\n') == BUSPIRATE_GPD_REQUEST_OPEN &&
+	       request.kind == BUSPIRATE_GPD_REQUEST_TRANSFER &&
+	       strcmp(request.error, why) == 0;
+}
+
+static void test_transfer_i2c(void)
+{
+	memset(&request, 0, sizeof(request));
+	CHECK(!transfer(BUSPIRATE_GPD_MODE_HIZ));
+	CHECK(strcmp(error, "HiZ has no bus to write to") == 0);
+	CHECK(request.kind == BUSPIRATE_GPD_REQUEST_NONE);
+
+	CHECK(transfer(BUSPIRATE_GPD_MODE_I2C));
+	CHECK(request.kind == BUSPIRATE_GPD_REQUEST_TRANSFER);
+	CHECK(strcmp(request.title, "I2C write and read") == 0);
+	CHECK(request.count == 3);
+	CHECK(refused("Address: a hexadecimal number from 0 to 7f"));
+	type("80");
+	CHECK(refused("Address: a hexadecimal number from 0 to 7f"));
+	key(KEY_BACKSPACE);
+	key(KEY_BACKSPACE);
+	type("5g");
+	CHECK(refused("Address: a hexadecimal number from 0 to 7f"));
+	key(KEY_BACKSPACE);
+	type("0");
+	CHECK(refused("nothing to write or to read"));
+	key(KEY_DOWN);
+	type("0x00 \"hi\\n\", a1b2");
+	key(KEY_DOWN);
+	type("300");
+	CHECK(refused("Read: a number from 0 to 256"));
+	key(KEY_BACKSPACE);
+	key(KEY_BACKSPACE);
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_READY);
+	CHECK(request.kind == BUSPIRATE_GPD_REQUEST_NONE);
+	CHECK(command.op == BUSPIRATE_GPD_OP_TRANSFER);
+	CHECK(command.address == 0x50 && command.read == 3);
+	CHECK(command.size == 6 &&
+	      memcmp(command.data, "\0hi\n\xa1\xb2", 6) == 0);
+
+	/* What was typed is there for the next transfer. */
+	CHECK(transfer(BUSPIRATE_GPD_MODE_I2C));
+	CHECK(strcmp(request.text[1], "50") == 0);
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_READY);
+	CHECK(command.address == 0x50 && command.size == 6);
+	/* A read alone, and bytes that are not bytes. */
+	CHECK(transfer(BUSPIRATE_GPD_MODE_I2C));
+	key(KEY_DOWN);
+	type(" zz");
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_OPEN);
+	CHECK(strncmp(request.error, "Write: ", 7) == 0);
+	request.text[2][0] = '\0';
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_READY);
+	CHECK(command.size == 0 && command.read == 3);
+	CHECK(transfer(BUSPIRATE_GPD_MODE_I2C));
+	CHECK(key(ESC) == BUSPIRATE_GPD_REQUEST_CLOSED);
+}
+
+static void test_transfer_spi_and_uart(void)
+{
+	memset(&request, 0, sizeof(request));
+	CHECK(transfer(BUSPIRATE_GPD_MODE_SPI));
+	CHECK(strcmp(request.title, "SPI write and read") == 0);
+	CHECK(request.count == 2);
+	CHECK(refused("nothing to write or to read"));
+	type("9f");
+	/* No count to read is none. */
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_READY);
+	CHECK(command.op == BUSPIRATE_GPD_OP_TRANSFER);
+	CHECK(command.size == 1 && command.data[0] == 0x9f && !command.read);
+	CHECK(transfer(BUSPIRATE_GPD_MODE_SPI));
+	key(KEY_DOWN);
+	type("256");
+	CHECK(refused("at most 256 bytes are written and read"));
+	key(KEY_BACKSPACE);
+	type("5");
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_READY);
+	CHECK(command.size == 1 && command.read == 255);
+
+	memset(&request, 0, sizeof(request));
+	CHECK(transfer(BUSPIRATE_GPD_MODE_UART));
+	CHECK(strcmp(request.title, "UART write") == 0);
+	CHECK(request.count == 1);
+	CHECK(refused("Write: nothing to write"));
+	type("\"AT\\r\"");
+	CHECK(key('\n') == BUSPIRATE_GPD_REQUEST_READY);
+	CHECK(command.size == 3 && memcmp(command.data, "AT\r", 3) == 0);
+	CHECK(!command.read);
+}
+
 static void test_esc_closes(void)
 {
 	CHECK(configure(BUSPIRATE_GPD_MODE_SPI));
@@ -228,7 +332,14 @@ static int print_close(const char *kind, int lines, int cols)
 			: strcmp(kind, "i2c") == 0 ? BUSPIRATE_GPD_MODE_I2C
 						   : BUSPIRATE_GPD_MODE_UART;
 
-	if (!configure(mode) || !close_cell(lines, cols, &y, &x))
+	if (strcmp(kind, "transfer") == 0) {
+		memset(&request, 0, sizeof(request));
+		if (!transfer(BUSPIRATE_GPD_MODE_I2C))
+			return 1;
+	} else if (!configure(mode)) {
+		return 1;
+	}
+	if (!close_cell(lines, cols, &y, &x))
 		return 1;
 	printf("%d %d\n", y, x);
 	return 0;
@@ -243,6 +354,8 @@ int main(int argc, char **argv)
 	test_i2c();
 	test_spi();
 	test_uart();
+	test_transfer_i2c();
+	test_transfer_spi_and_uart();
 	test_esc_closes();
 	test_mouse();
 	if (failures)

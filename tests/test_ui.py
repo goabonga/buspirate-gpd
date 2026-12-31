@@ -624,6 +624,66 @@ class DeviceTests(UiTests):
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
 
+    def test_writes_and_reads_i2c(self):
+        ui = self.session()
+        ui.keys("t")
+        ui.wait("HiZ has no bus to write to")
+        ui.keys("3t")
+        ui.wait("I2C write and read", "Address", "Write", "Read", "Enter: run")
+        ui.keys("\r")
+        ui.wait("Address: a hexadecimal number from 0 to 7f")
+        # A pointer and three bytes written to the memory at 0x50.
+        ui.keys("50\t00 \"abc\"\r")
+        ui.wait("0x50: 4 written, 0 read", "write 0x50: 00 61 62 63", gone=["I2C write and read"])
+        # The dialog comes back as it was left: the pointer, then a read.
+        ui.keys("t")
+        ui.wait("I2C write and read", "Address 50")
+        ui.keys("\t" + "\x7f" * 6 + "\t3\r")
+        ui.wait("0x50: 1 written, 3 read", "read 0x50: 61 62 63", gone=["I2C write and read"])
+        # A chip that is not there does not acknowledge.
+        ui.keys("t")
+        ui.wait("I2C write and read")
+        ui.keys("\x7f\x7f51\r")
+        ui.wait("no acknowledge from 0x51", gone=["I2C write and read"])
+        self.told(mode=bpd.SIM_I2C, power=0, pullups=0)
+        ui.quit()
+
+    def test_writes_and_reads_spi_and_uart(self):
+        ui = self.session()
+        ui.keys("2t")
+        ui.wait("SPI write and read")
+        ui.keys("9f\t3\r")
+        ui.wait("1 written, 3 more read", "read: 00 ef 40 18", gone=["SPI write and read"])
+        self.told(mode=bpd.SIM_SPI, cs=1)
+        ui.keys("4t")
+        ui.wait("UART write")
+        ui.keys("\x7f\x7f\"AT\\r\"\r")
+        ui.wait("3 written", "41 54 0d", gone=["Enter: run"])
+        self.told(mode=bpd.SIM_UART, sent=b"AT\r")
+        ui.quit()
+
+    def test_esc_and_the_close_button_leave_the_transfer(self):
+        ui = self.session()
+        ui.keys("3")
+        ui.wait("Mode I2C")
+        before = self.fake.state()["received"]
+        ui.keys("t")
+        ui.wait("I2C write and read")
+        # The keys are typed in the dialog: q does not quit.
+        ui.keys("5q\x1b")
+        ui.wait(gone=["I2C write and read"])
+        ui.keys("t")
+        ui.wait("I2C write and read", "Address 5q")
+        ui.click(*self.close_cell("transfer"))
+        ui.wait(gone=["I2C write and read"])
+        ui.settle(0.6)
+        self.told(mode=bpd.SIM_I2C, received=before)
+        ui.keys("?")
+        ui.wait("t Write and read bytes on the bus")
+        ui.keys("\x1b")
+        ui.wait(gone=["Keyboard shortcuts"])
+        ui.quit()
+
     def test_a_small_terminal_keeps_working(self):
         self.plug()
         self.start_daemon()
