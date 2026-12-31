@@ -87,6 +87,10 @@ addressed for a write, and those that acknowledged are named.
 A scan writes no data, but every chip of the bus sees its address: it is run
 only when asked.
 .PP
+\fBm\fR starts and stops the monitor of the UART: while it is on, the bytes
+the Bus Pirate receives are added to the log, in hexadecimal and as text.
+They are not read while it is off, and entering a mode stops it.
+.PP
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why, and keeps
 asking: a device or a daemon that comes back is shown again.
@@ -130,6 +134,9 @@ Change the settings of the mode.
 .TP
 .B s
 Scan the I2C bus.
+.TP
+.B m
+Start or stop the monitor of the UART.
 .TP
 .B r
 Look for a Bus Pirate again: the daemon probes the ports it gave up on.
@@ -193,7 +200,7 @@ Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBpage\-up\fR, \fBpage\-down\fR, \fBtop\fR, \fBbottom\fR,
 \fBmode\-hiz\fR, \fBmode\-spi\fR, \fBmode\-i2c\fR, \fBmode\-uart\fR,
 \fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR,
-\fBconfigure\fR, \fBscan\fR) to a
+\fBconfigure\fR, \fBscan\fR, \fBmonitor\fR) to a
 shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
