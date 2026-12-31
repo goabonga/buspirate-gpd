@@ -9,8 +9,10 @@ static const buspirate_gpd_config *bound;
 static buspirate_gpd_config defaults;
 static ctui_help_entry general[3];
 static ctui_help_entry log_keys[6];
+static ctui_help_entry device_keys[9];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
+    {"Device", device_keys, COUNT(device_keys)},
     {"Log", log_keys, COUNT(log_keys)},
 };
 
@@ -45,6 +47,20 @@ void buspirate_gpd_help_open(buspirate_gpd_help *help)
 	general[1] = (ctui_help_entry){"Esc", "Close the shortcuts"};
 	general[2] = (ctui_help_entry){
 	    c->bindings[BUSPIRATE_GPD_ACT_QUIT].label, "Quit"};
+	device_keys[0] =
+	    entry(c, BUSPIRATE_GPD_ACT_MODE_HIZ, "HiZ mode, everything off");
+	device_keys[1] = entry(c, BUSPIRATE_GPD_ACT_MODE_SPI, "SPI mode");
+	device_keys[2] = entry(c, BUSPIRATE_GPD_ACT_MODE_I2C, "I2C mode");
+	device_keys[3] = entry(c, BUSPIRATE_GPD_ACT_MODE_UART, "UART mode");
+	device_keys[4] =
+	    entry(c, BUSPIRATE_GPD_ACT_POWER, "Switch the power supplies");
+	device_keys[5] =
+	    entry(c, BUSPIRATE_GPD_ACT_PULLUPS, "Switch the pull-ups");
+	device_keys[6] =
+	    entry(c, BUSPIRATE_GPD_ACT_AUX, "Drive AUX high or low");
+	device_keys[7] = entry(c, BUSPIRATE_GPD_ACT_CS, "Drive CS high or low");
+	device_keys[8] =
+	    entry(c, BUSPIRATE_GPD_ACT_PROBE, "Look for a Bus Pirate again");
 	log_keys[0] = entry(c, BUSPIRATE_GPD_ACT_UP, "Scroll the log up");
 	log_keys[1] = entry(c, BUSPIRATE_GPD_ACT_DOWN, "Scroll the log down");
 	log_keys[2] = entry(c, BUSPIRATE_GPD_ACT_PAGE_UP, "Scroll a page up");

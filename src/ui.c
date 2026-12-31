@@ -76,6 +76,9 @@ struct ui {
 	ctui_logview lines;
 	uint64_t shown;
 	ctui_rect log_box; /* where the lines were last drawn */
+	/* What the last operation answered, and whether it failed. */
+	char answer[256];
+	bool failed;
 	buspirate_gpd_help help;
 };
 
@@ -124,6 +127,95 @@ static void fetch(struct ui *ui)
 	ui->shown = ui->log.next;
 }
 
+/* Has the daemon run an operation, keeps what it answered and asks for the
+ * state it left. */
+static void run(struct ui *ui, const struct buspirate_gpd_command *command)
+{
+	struct buspirate_gpd_result result;
+	int error = buspirate_gpd_client_run(ui->socket, command, &result);
+
+	ui->failed = error || result.status != BUSPIRATE_GPD_STATUS_OK;
+	snprintf(ui->answer, sizeof(ui->answer), "%s",
+		 error ? buspirate_gpd_client_error(error) : result.message);
+	fetch(ui);
+}
+
+static void enter_mode(struct ui *ui, uint32_t mode)
+{
+	run(ui, &(struct buspirate_gpd_command){.op = BUSPIRATE_GPD_OP_MODE,
+						.mode = mode});
+}
+
+/* Switches a supply or a pin to the other state than the one shown. */
+static void toggle(struct ui *ui, uint32_t target)
+{
+	const bool now[BUSPIRATE_GPD_SWITCH_COUNT] = {
+	    [BUSPIRATE_GPD_SWITCH_POWER] = ui->state.power,
+	    [BUSPIRATE_GPD_SWITCH_PULLUPS] = ui->state.pullups,
+	    [BUSPIRATE_GPD_SWITCH_AUX] = ui->state.aux,
+	    [BUSPIRATE_GPD_SWITCH_CS] = ui->state.cs,
+	};
+
+	run(ui, &(struct buspirate_gpd_command){.op = BUSPIRATE_GPD_OP_SWITCH,
+						.target = target,
+						.on = !now[target]});
+}
+
+/* The mode an action enters, or BUSPIRATE_GPD_MODE_COUNT. */
+static uint32_t mode_of(buspirate_gpd_action action)
+{
+	switch (action) {
+	case BUSPIRATE_GPD_ACT_MODE_HIZ:
+		return BUSPIRATE_GPD_MODE_HIZ;
+	case BUSPIRATE_GPD_ACT_MODE_SPI:
+		return BUSPIRATE_GPD_MODE_SPI;
+	case BUSPIRATE_GPD_ACT_MODE_I2C:
+		return BUSPIRATE_GPD_MODE_I2C;
+	case BUSPIRATE_GPD_ACT_MODE_UART:
+		return BUSPIRATE_GPD_MODE_UART;
+	default:
+		return BUSPIRATE_GPD_MODE_COUNT;
+	}
+}
+
+/* The supply or the pin an action switches, or BUSPIRATE_GPD_SWITCH_COUNT. */
+static uint32_t switch_of(buspirate_gpd_action action)
+{
+	switch (action) {
+	case BUSPIRATE_GPD_ACT_POWER:
+		return BUSPIRATE_GPD_SWITCH_POWER;
+	case BUSPIRATE_GPD_ACT_PULLUPS:
+		return BUSPIRATE_GPD_SWITCH_PULLUPS;
+	case BUSPIRATE_GPD_ACT_AUX:
+		return BUSPIRATE_GPD_SWITCH_AUX;
+	case BUSPIRATE_GPD_ACT_CS:
+		return BUSPIRATE_GPD_SWITCH_CS;
+	default:
+		return BUSPIRATE_GPD_SWITCH_COUNT;
+	}
+}
+
+/* The tabs: the modes, the one of the device being the current one. */
+static void mode_tabs(const struct ui *ui, ctui_tab *tabs, ctui_tabbar *bar)
+{
+	bool unicode = ctui_theme_unicode();
+	bool present = !ui->error && ui->state.present;
+
+	for (uint32_t mode = 0; mode < BUSPIRATE_GPD_MODE_COUNT; mode++)
+		tabs[mode] = (ctui_tab){.label = buspirate_gpd_mode_name(mode),
+					.enabled = present};
+	*bar = (ctui_tabbar){
+	    /* The trailing space keeps the cell of the divider. */
+	    .brand = unicode ? BRAND_UNICODE " " : BRAND_ASCII " ",
+	    .tabs = tabs,
+	    .count = BUSPIRATE_GPD_MODE_COUNT,
+	    /* Without a device no mode is the current one. */
+	    .current = present && ui->state.mode < BUSPIRATE_GPD_MODE_COUNT
+			   ? ui->state.mode
+			   : BUSPIRATE_GPD_MODE_COUNT,
+	};
+}
+
 /* The state in a word, for the status bar. */
 static ctui_segment summary(const struct ui *ui)
 {
@@ -165,15 +257,17 @@ static int draw_page(const struct ui *ui, int y)
 static void draw(struct ui *ui)
 {
 	bool unicode = ctui_theme_unicode();
-	/* The trailing space keeps the cell of the divider. */
-	ctui_tabbar bar = {.brand =
-			       unicode ? BRAND_UNICODE " " : BRAND_ASCII " "};
-	const ctui_segment left[] = {{"buspirate-gpd", CTUI_TONE_DARK, true},
-				     summary(ui)};
+	ctui_tab tabs[BUSPIRATE_GPD_MODE_COUNT];
+	ctui_tabbar bar;
+	const ctui_segment left[] = {
+	    {"buspirate-gpd", CTUI_TONE_DARK, true},
+	    summary(ui),
+	    {ui->answer, ui->failed ? CTUI_TONE_BAD : CTUI_TONE_BAR, false}};
 	const ctui_segment right[] = {
 	    {BUSPIRATE_GPD_VERSION, CTUI_TONE_DARK, false}};
 	int y;
 
+	mode_tabs(ui, tabs, &bar);
 	ctui_style_begin(&ui->config->style);
 	erase();
 	if (LINES > 0) {
@@ -191,10 +285,24 @@ static void draw(struct ui *ui)
 		ui->log_box.height = 0;
 	}
 	if (LINES > 1)
-		ctui_statusbar_draw(LINES - 1, left, 2, right, 1);
+		ctui_statusbar_draw(LINES - 1, left, ui->answer[0] ? 3 : 2,
+				    right, 1);
 	buspirate_gpd_help_draw(&ui->help);
 	ctui_style_end();
 	refresh();
+}
+
+/* A click on the tab of a mode enters it. */
+static void click_tab(struct ui *ui, int x)
+{
+	ctui_tab tabs[BUSPIRATE_GPD_MODE_COUNT];
+	ctui_tabbar bar;
+	int tab;
+
+	mode_tabs(ui, tabs, &bar);
+	tab = ctui_tabbar_hit(&bar, COLS, ctui_theme_unicode(), x, NULL);
+	if (tab >= 0 && tabs[tab].enabled && (size_t)tab != bar.current)
+		enter_mode(ui, (uint32_t)tab);
 }
 
 static void mouse(struct ui *ui)
@@ -206,6 +314,8 @@ static void mouse(struct ui *ui)
 		if (ui->help.open)
 			buspirate_gpd_help_mouse(&ui->help, event.y, event.x,
 						 event.bstate, LINES, COLS);
+		else if (event.y == 0 && (event.bstate & BUTTON1_PRESSED))
+			click_tab(ui, event.x);
 		else if (event.bstate & BUTTON4_PRESSED)
 			ctui_logview_wheel(&ui->lines, -WHEEL_ROWS);
 		else if (event.bstate & BUTTON5_PRESSED)
@@ -246,6 +356,13 @@ static bool key(struct ui *ui, int pressed)
 		buspirate_gpd_help_open(&ui->help);
 	else if (action == BUSPIRATE_GPD_ACT_QUIT)
 		return false;
+	else if (mode_of(action) != BUSPIRATE_GPD_MODE_COUNT)
+		enter_mode(ui, mode_of(action));
+	else if (switch_of(action) != BUSPIRATE_GPD_SWITCH_COUNT)
+		toggle(ui, switch_of(action));
+	else if (action == BUSPIRATE_GPD_ACT_PROBE)
+		run(ui, &(struct buspirate_gpd_command){
+			    .op = BUSPIRATE_GPD_OP_PROBE});
 	else if (log_key(action) && ui->log_box.height > 0)
 		ctui_logview_key(&ui->lines, log_key(action), ui->log_box.width,
 				 ui->log_box.height);
