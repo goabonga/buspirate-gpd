@@ -6,8 +6,13 @@
 
 A companion terminal application for the Bus Pirate debugging tool.
 
-buspirate has no feature beyond what is described here yet: it does not
-talk to a device.
+It is made of two programs: `buspirate-daemon`, which detects a Bus Pirate
+v3.6, holds its serial port and serves it on a Unix socket, and `buspirate`,
+the terminal interface. buspirate has no feature beyond what is described
+here yet: it does not talk to the daemon.
+
+Only the Bus Pirate v3 hardware (v3.6, and the v3a, v3b and v3.5 that run
+the same firmware) is supported; the Bus Pirate v4, v5 and v6 are not.
 
 buspirate-gpd is an independent project: it is not affiliated with, nor
 endorsed by, the maker of the Bus Pirate.
@@ -17,7 +22,7 @@ endorsed by, the maker of the Bus Pirate.
 - a C11 compiler (gcc or clang) and a C++11 compiler (g++ or clang++);
 - [ctui](https://github.com/goabonga/ctui) >= 0.2.0, ncursesw, json-c and
   toml11, found with `pkg-config`;
-- Python 3 for the interface tests.
+- Python 3 for the daemon and interface tests.
 
 ## Usage
 
@@ -32,6 +37,93 @@ buspirate --check-config
 `--ascii` keeps the interface to ASCII characters, for a font without the
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
+
+## The daemon
+
+`buspirate-daemon` looks every second for a Bus Pirate on the serial ports,
+whether it was plugged in before or after the daemon started, takes the first
+one it finds and holds its serial port until the device is unplugged or the
+daemon stops. It reads the versions of the hardware, of the firmware and of
+the bootloader, and serves the device on a Unix socket: its state, the bus
+mode, the power supplies, the pull-up resistors, the AUX and CS pins, the
+voltage probe and the pin levels, an I2C address scan, bytes written to and
+read from an I2C or SPI device, bytes sent to and received from a UART, and a
+log of what was exchanged.
+
+```bash
+buspirate-daemon [--socket PATH] [--config FILE]
+buspirate-daemon [--config FILE] --check-config
+buspirate-daemon --help
+buspirate-daemon --version
+buspirate-daemon --dump-config
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--socket PATH` | listen on `PATH` instead of `$BUSPIRATE_GPD_SOCKET`, or of `/run/buspirate-gpd/buspirate-daemon.sock` when the variable is not set |
+| `--config FILE` | read the configuration `FILE` instead of `/etc/buspirate-gpd/daemon.toml`; a named file must exist |
+| `--check-config` | validate the configuration and exit |
+| `--dump-config` | write the default configuration, as TOML, to the standard output and exit |
+
+The socket is created with the permissions `0660` and removed when the daemon
+stops on `SIGINT` or `SIGTERM`. Each client asks one thing per connection and
+the requests are answered one after the other: several clients share the one
+device and see the same state. The daemon exits with 0 when stopped, 1 when
+its configuration is invalid or it cannot listen on its socket, and 2 for a
+bad command line.
+
+### Which serial ports are probed
+
+A Bus Pirate v3 is a serial port behind an FT232R USB adapter, with the USB
+identifiers every FT232R has (`0403:6001`): nothing tells it from the many
+other devices built on the same adapter before it is spoken to. By default
+the daemon therefore **probes the `ttyUSB` port of every FT232R adapter**: it
+opens the port at 115200 bit/s, 8N1 — which, as any program opening a serial
+port does, raises its DTR and RTS lines — and writes up to twenty bytes of
+value zero, the sequence that takes a Bus Pirate to its binary mode. Nothing
+else is written unless a Bus Pirate answered. A port that did not answer as
+a Bus Pirate v3 is closed and not probed again until it is unplugged and
+plugged in again, or a client asks for a new probe. A port that another
+program locked is not probed.
+
+If another device of yours must never receive those bytes, restrict the
+detection in `/etc/buspirate-gpd/daemon.toml`:
+
+```toml
+[device]
+# The only serial port to probe, whatever adapter it belongs to.
+path = "/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_A1B2C3D4-if00-port0"
+# Or: serial ports that are never opened.
+exclude = ["/dev/ttyUSB1"]
+```
+
+With `path`, no other port is ever opened, and the port is probed whatever
+its USB identifiers. [examples/daemon.toml](examples/daemon.toml) is the
+default configuration.
+
+### What the daemon does to the device
+
+- Taking the device **resets it**: the daemon puts it in its binary mode and
+  restarts it once to read its versions. Whatever mode it was in, it ends in
+  HiZ with the power supplies and the pull-ups off, all pins inputs.
+- Changing the bus mode also turns the supplies and the pull-ups off.
+- The supplies, the pull-ups and the AUX and CS pins are only switched when a
+  client asks. In a bus mode the Bus Pirate sets the four with one command:
+  the first switch of any of them also drives AUX low and leaves CS high,
+  until those are switched themselves.
+- When the daemon stops, or gives the device up, it restarts it: the Bus
+  Pirate is back in its text terminal, in HiZ, supplies and pull-ups off.
+  While the daemon holds the port no other program can use the Bus Pirate.
+- A device that stops answering is taken back to HiZ, or given up after a
+  message when it stays silent; it is taken again when it is plugged in
+  again or a client asks for a new probe.
+- The daemon never updates the firmware and never starts the bootloader.
+
+The pin levels and the voltage probe are read in HiZ only. Not implemented:
+1-Wire, raw 2-wire and 3-wire, JTAG, the PIC and AVR programming modes, the
+bus sniffers, the transparent UART bridge, PWM, the frequency counter,
+continuous voltage measurement, the logic analyser, the self-tests and the
+reading of the supply voltages.
 
 ## Exit status
 
@@ -85,9 +177,9 @@ make
 ./build/buspirate --version
 ```
 
-`make install` installs the binary under `$(PREFIX)/bin` (default
-`/usr/local`) and the manual page under `$(PREFIX)/share/man/man1`, honouring
-`DESTDIR`; `man ./doc/buspirate.1` reads it from the sources.
+`make` builds `build/buspirate` and `build/buspirate-daemon`.
+`make install` installs both under `$(PREFIX)/bin` (default `/usr/local`)
+and the manual page under `$(PREFIX)/share/man/man1`, honouring `DESTDIR`; `man ./doc/buspirate.1` reads it from the sources.
 `make uninstall` removes the files `make install` put there.
 
 `make help` lists the targets and the build options.
@@ -100,7 +192,10 @@ make test
 
 The unit tests run with AddressSanitizer and UndefinedBehaviorSanitizer;
 pass `SANITIZE=` to disable them on platforms that reject them.
-The interface tests drive the program in a pseudo-terminal.
+The device tests run against a simulated Bus Pirate on a pseudo-terminal,
+and the daemon tests start `buspirate-daemon` on such devices; no test opens
+a serial port of the machine. The interface tests drive the program in a
+pseudo-terminal.
 `make test` also stages `make install` and checks the manual page.
 
 ## Code quality
