@@ -41,10 +41,14 @@ TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
 .PHONY: all help test format format-check lint clean install uninstall
 
-all: $(BUILD)/buspirate $(DAEMON_OBJ) ## Build buspirate (default target).
+all: $(BUILD)/buspirate $(BUILD)/buspirate-daemon ## Build buspirate and buspirate-daemon (default target).
 
 $(BUILD)/buspirate: $(BUILD)/main.o $(LIB_OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+# The daemon does not link ctui.
+$(BUILD)/buspirate-daemon: $(BUILD)/daemon_main.o $(DAEMON_OBJ) $(CORE_OBJ) $(BUILD)/toml_bridge.o
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(JSON_LIBS) -lm
 
 $(BUILD)/toml_bridge.o: src/toml_bridge.cpp include/toml_bridge.h | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c -o $@ $<
@@ -133,12 +137,13 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install buspirate and its manual page under PREFIX, honouring DESTDIR.
+install: all ## Install buspirate, buspirate-daemon and the manual page under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
+	install -Dm755 $(BUILD)/buspirate-daemon $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
 	install -Dm644 doc/buspirate.1 $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 
 uninstall: ## Remove the files installed under PREFIX.
-	rm -f $(DESTDIR)$(PREFIX)/bin/buspirate
+	rm -f $(DESTDIR)$(PREFIX)/bin/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 
 clean: ## Remove build artifacts.

@@ -1,0 +1,7 @@
+# buspirate-daemon configuration; unspecified values retain their defaults.
+[device]
+# The only serial port to probe, whatever adapter it belongs to; when
+# empty, the ttyUSB port of every FT232R adapter (USB 0403:6001) is probed.
+path = ""
+# Serial ports that are never opened.
+exclude = []
