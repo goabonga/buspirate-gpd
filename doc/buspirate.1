@@ -59,6 +59,29 @@ CS high is released rather than driven while the outputs are open drain.
 .IP \(bu 2
 Several buspirate share the one device: each shows what the others did.
 .PP
+\fBc\fR opens the settings of the mode the device is in; \fBEnter\fR
+applies them, \fBEsc\fR or the close button leaves them as they are.
+In it \fBUp\fR, \fBDown\fR and \fBTab\fR move between the settings,
+\fBLeft\fR and \fBRight\fR step through the choices of one and
+\fBSpace\fR lists them.
+.TP
+.B I2C
+Speed: 5, 50, 100 or 400 kHz.
+.TP
+.B SPI
+Speed: 30, 125, 250 kHz, 1, 2, 2.6, 4 or 8 MHz; clock idle low or high; data
+out on the idle to active or the active to idle edge; input sampled at the
+middle or the end; outputs open drain or 3.3 V.
+.TP
+.B UART
+Speed: 300 to 1000000 bit/s; format 8N, 8E, 8O or 9N; 1 or 2 stop bits; line
+idle high or low; outputs open drain or 3.3 V.
+.PP
+Entering a mode puts its settings back to those the Bus Pirate starts it
+with: I2C at 400 kHz; SPI at 125 kHz, clock idle low, data out on the active
+to idle edge, sampled at the middle, open drain; UART at 300 bit/s, 8N, 1
+stop bit, idle high, open drain.
+.PP
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why, and keeps
 asking: a device or a daemon that comes back is shown again.
@@ -96,6 +119,9 @@ Drive AUX high or low, in a bus mode.
 .TP
 .B e
 Drive CS high or low, in a bus mode.
+.TP
+.B c
+Change the settings of the mode.
 .TP
 .B r
 Look for a Bus Pirate again: the daemon probes the ports it gave up on.
@@ -158,7 +184,8 @@ buspirate \-\-check\-config
 Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBpage\-up\fR, \fBpage\-down\fR, \fBtop\fR, \fBbottom\fR,
 \fBmode\-hiz\fR, \fBmode\-spi\fR, \fBmode\-i2c\fR, \fBmode\-uart\fR,
-\fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR) to a
+\fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR,
+\fBconfigure\fR) to a
 shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
