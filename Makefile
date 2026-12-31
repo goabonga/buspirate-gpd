@@ -54,12 +54,13 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_bp $(BUILD)/buspirate ## Run the unit, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_bp $(BUILD)/test_bytes $(BUILD)/buspirate ## Run the unit, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
 	$(BUILD)/test_wire
 	$(BUILD)/test_bp
+	$(BUILD)/test_bytes
 	$(BUILD)/buspirate --dump-config | cmp - examples/config.toml
 	$(PYTHON) tests/test_ui.py $(BUILD)/buspirate
 	sh tests/test-install.sh
@@ -83,6 +84,10 @@ $(BUILD)/test_wire: tests/test_wire.c src/wire.c $(HEADERS) $(wildcard tests/*.h
 $(BUILD)/test_bp: tests/test_bp.c src/bp.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_bp.c src/bp.c -lm
+
+$(BUILD)/test_bytes: tests/test_bytes.c src/bytes.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_bytes.c src/bytes.c
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
