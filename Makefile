@@ -32,7 +32,7 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
-.PHONY: all help test format format-check lint clean install
+.PHONY: all help test format format-check lint clean install uninstall
 
 all: $(BUILD)/buspirate ## Build buspirate (default target).
 
@@ -83,6 +83,10 @@ lint: ## Analyse the sources with clang-tidy.
 install: all ## Install buspirate and its manual page under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
 	install -Dm644 doc/buspirate.1 $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
+
+uninstall: ## Remove the files installed under PREFIX.
+	rm -f $(DESTDIR)$(PREFIX)/bin/buspirate
+	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
