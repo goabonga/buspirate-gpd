@@ -8,6 +8,8 @@ buspirate \- a companion terminal application for the Bus Pirate debugging tool
 .B buspirate
 .RB [ \-\-ascii ]
 .RB [ \-\-no\-color ]
+.RB [ \-\-socket
+.IR PATH ]
 .br
 .B buspirate \-\-help
 .br
@@ -83,6 +85,11 @@ ones.
 .B \-\-no\-color
 Run the interface without colours, as \fBNO_COLOR\fR does.
 .TP
+.BI \-\-socket " PATH"
+Ask the buspirate-daemon listening on \fIPATH\fR instead of
+\fB$BUSPIRATE_GPD_SOCKET\fR, or of
+\fB/run/buspirate-gpd/buspirate-daemon.sock\fR when the variable is not set.
+.TP
 .BR \-h ", " \-\-help
 Print the usage and exit.
 .TP
@@ -138,8 +145,8 @@ Invalid command line; the usage is printed on the standard error.
 .SH "ENVIRONMENT"
 .TP
 .B BUSPIRATE_GPD_SOCKET
-The socket of buspirate-daemon; \fB/run/buspirate-gpd/buspirate-daemon.sock\fR
-when unset.
+The socket of buspirate-daemon when \fB\-\-socket\fR is not given;
+\fB/run/buspirate-gpd/buspirate-daemon.sock\fR when unset.
 .TP
 .B CTUI_ASCII
 When set, the same as \fB\-\-ascii\fR.
