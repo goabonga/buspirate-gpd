@@ -4,6 +4,8 @@
 #ifndef BUSPIRATE_GPD_HELP_H
 #define BUSPIRATE_GPD_HELP_H
 
+#include "config.h"
+
 #include <ctui/helpview.h>
 #include <curses.h>
 #include <stdbool.h>
@@ -14,11 +16,15 @@ typedef struct buspirate_gpd_help {
 	bool open;
 } buspirate_gpd_help;
 
+/* Lists the shortcuts of config from now on (NULL: the defaults); config
+ * must outlive the dialog. */
+void buspirate_gpd_help_bind(const buspirate_gpd_config *config);
+
 /* Opens the dialog, scrolled to the top. */
 void buspirate_gpd_help_open(buspirate_gpd_help *help);
 
-/* Feeds a key to the open dialog: F1, Esc, Enter, q, ? and Ctrl-C close it,
- * the others scroll it. */
+/* Feeds a key to the open dialog: the help shortcuts, Esc, Enter, q, ? and
+ * Ctrl-C close it, the others scroll it. */
 void buspirate_gpd_help_key(buspirate_gpd_help *help, int key, int lines,
 			    int cols);
 

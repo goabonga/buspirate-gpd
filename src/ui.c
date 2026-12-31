@@ -2,6 +2,7 @@
 /* Copyright (c) 2026 Chris <goabonga@pm.me> */
 
 #include "buspirate-gpd.h"
+#include "config.h"
 #include "help.h"
 
 #include <ctui/statusbar.h>
@@ -12,9 +13,8 @@
 #include <stdbool.h>
 #include <unistd.h>
 
-#define CTRL_Q 17
-
-static void draw(const buspirate_gpd_help *help)
+static void draw(const buspirate_gpd_config *config,
+		 const buspirate_gpd_help *help)
 {
 	ctui_tab tab = {.label = "buspirate-gpd", .enabled = true};
 	ctui_tabbar bar = {.tabs = &tab, .count = 1};
@@ -22,12 +22,14 @@ static void draw(const buspirate_gpd_help *help)
 	const ctui_segment right[] = {
 	    {BUSPIRATE_GPD_VERSION, CTUI_TONE_DARK, false}};
 
+	ctui_style_begin(&config->style);
 	erase();
 	if (LINES > 0)
 		ctui_tabbar_draw(0, &bar);
 	if (LINES > 1)
 		ctui_statusbar_draw(LINES - 1, left, 1, right, 1);
 	buspirate_gpd_help_draw(help);
+	ctui_style_end();
 	refresh();
 }
 
@@ -41,12 +43,12 @@ static void mouse(buspirate_gpd_help *help)
 					 LINES, COLS);
 }
 
-static int loop(void)
+static int loop(const buspirate_gpd_config *config)
 {
 	buspirate_gpd_help help = {0};
 
 	for (;;) {
-		draw(&help);
+		draw(config, &help);
 		int key = getch();
 		if (key == ERR)
 			return 1;
@@ -56,18 +58,27 @@ static int loop(void)
 			mouse(&help);
 		else if (help.open)
 			buspirate_gpd_help_key(&help, key, LINES, COLS);
-		else if (key == KEY_F(1) || key == '?')
+		else if (buspirate_gpd_config_action(config, key) ==
+			 BUSPIRATE_GPD_ACT_HELP)
 			buspirate_gpd_help_open(&help);
-		else if (key == 'q' || key == CTRL_Q)
+		else if (buspirate_gpd_config_action(config, key) ==
+			 BUSPIRATE_GPD_ACT_QUIT)
 			return 0;
 	}
 }
 
 int buspirate_gpd_run(void)
 {
+	static buspirate_gpd_config config;
+	char error[512];
+
 	if (!isatty(STDIN_FILENO) || !isatty(STDOUT_FILENO)) {
 		fputs("buspirate: an interactive terminal is required\n",
 		      stderr);
+		return 1;
+	}
+	if (!buspirate_gpd_config_load(&config, error, sizeof(error))) {
+		fprintf(stderr, "buspirate: %s\n", error);
 		return 1;
 	}
 	setlocale(LC_ALL, "");
@@ -84,8 +95,10 @@ int buspirate_gpd_run(void)
 		set_escdelay(25);
 		mouseinterval(0);
 		mousemask(ALL_MOUSE_EVENTS, NULL);
-		ctui_theme_init();
-		status = loop();
+		buspirate_gpd_config_apply(&config);
+		buspirate_gpd_help_bind(&config);
+		status = loop(&config);
+		buspirate_gpd_help_bind(NULL);
 	}
 	endwin();
 	delscreen(screen);
