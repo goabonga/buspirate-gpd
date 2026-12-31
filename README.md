@@ -8,8 +8,9 @@ A companion terminal application for the Bus Pirate debugging tool.
 
 It is made of two programs: `buspirate-daemon`, which detects a Bus Pirate
 v3.6, holds its serial port and serves it on a Unix socket, and `buspirate`,
-the terminal interface, which shows what the daemon holds. buspirate has no
-feature beyond what is described here yet: it does not act on the device.
+the terminal interface, which shows what the daemon holds and acts on it.
+buspirate has no feature beyond what is described here yet: it does not
+write to a bus.
 
 Only the Bus Pirate v3 hardware (v3.6, and the v3a, v3b and v3.5 that run
 the same firmware) is supported; the Bus Pirate v4, v5 and v6 are not.
@@ -52,10 +53,25 @@ buspirate asks `buspirate-daemon` twice a second, on the socket of
 - the log of the daemon: what it did to the device and the bytes exchanged,
   which can be scrolled.
 
+From there the keys enter a bus mode — HiZ, SPI, I2C or UART — and switch
+the power supplies, the pull-up resistors and, in a bus mode, the AUX and CS
+pins. What the daemon answered is shown.
+
+- Nothing is ever switched on its own: starting or quitting buspirate changes
+  nothing on the device, and a supply, the pull-ups or a pin only change when
+  their key is pressed.
+- Entering a mode, HiZ included, turns the supplies and the pull-ups off.
+- In a bus mode the Bus Pirate sets the supplies, the pull-ups, AUX and CS
+  with one command: the first switch of any of them also drives AUX low and
+  leaves CS high, until those are switched themselves. CS high is released
+  rather than driven while the outputs are open drain.
+- Several buspirate share the one device: each shows what the others did.
+
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why — a serial port
 that did not answer as a Bus Pirate v3 is named — and keeps asking: a device
-or a daemon that comes back is shown again.
+or a daemon that comes back is shown again. `r` has the daemon probe again
+the ports it gave up on.
 
 ## The daemon
 
@@ -191,13 +207,23 @@ DeviceAllow=char-ttyACM rw
 | `F1`, `?` | show the keyboard shortcuts |
 | `Esc` | close the keyboard shortcuts |
 | `q`, `Ctrl+Q` | quit |
+| `1` | enter HiZ: everything off, the pins and the probe are read |
+| `2` | enter the SPI mode |
+| `3` | enter the I2C mode |
+| `4` | enter the UART mode |
+| `p` | switch the power supplies on or off |
+| `u` | switch the pull-up resistors on or off |
+| `a` | drive AUX high or low (bus modes) |
+| `e` | drive CS high or low (bus modes) |
+| `r` | look for a Bus Pirate again |
 | `Up`, `k` | scroll the log up |
 | `Down`, `j` | scroll the log down |
 | `PageUp`, `PageDown` | scroll the log by a page |
 | `Home` | go to the oldest line of the log |
 | `End` | go to the newest line and follow the log again |
 
-The mouse wheel scrolls the log too.
+The mouse wheel scrolls the log too, and a click on the name of a mode
+enters it.
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -214,7 +240,9 @@ buspirate --check-config                                  # validate the file
 ```
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
-`page-down`, `top`, `bottom`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`page-down`, `top`, `bottom`, `mode-hiz`, `mode-spi`, `mode-i2c`,
+`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`) to a shortcut or to a
+list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
