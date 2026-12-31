@@ -9,6 +9,9 @@ A companion terminal application for the Bus Pirate debugging tool.
 buspirate has no feature beyond what is described here yet: it does not
 talk to a device.
 
+buspirate-gpd is an independent project: it is not affiliated with, nor
+endorsed by, the maker of the Bus Pirate.
+
 ## Requirements
 
 - a C11 compiler (gcc or clang) and a C++11 compiler (g++ or clang++);
