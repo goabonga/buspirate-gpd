@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Chris <goabonga@pm.me>
 
-# Stage `make install` and check that it ships the programs, the service and
-# the manual pages, then that `make uninstall` removes them.
+# Stage `make install` and check that it ships the programs, the service,
+# the manual pages, the example configurations and the licence, then that
+# `make uninstall` removes them.
 set -eu
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
@@ -24,6 +25,9 @@ grep -q '^\.SH "NAME"' "$page"
 page="$stage/usr/share/man/man8/buspirate-daemon.8"
 grep -q '^\.TH BUSPIRATE\\-DAEMON 8 ' "$page"
 grep -q '^\.SH "NAME"' "$page"
+cmp -s examples/config.toml "$stage/usr/share/doc/buspirate-gpd/config.toml"
+cmp -s examples/daemon.toml "$stage/usr/share/doc/buspirate-gpd/daemon.toml"
+cmp -s LICENSE "$stage/usr/share/licenses/buspirate-gpd/LICENSE"
 make --no-print-directory uninstall DESTDIR="$stage" PREFIX=/usr >/dev/null
 test -z "$(find "$stage" -type f)"
 # The group of the serial ports is the one the packager names.
