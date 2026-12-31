@@ -19,12 +19,16 @@ talk to a device.
 ## Usage
 
 ```bash
-buspirate
+buspirate [--ascii] [--no-color]
 buspirate --help
 buspirate --version
 buspirate --dump-config
 buspirate --check-config
 ```
+
+`--ascii` keeps the interface to ASCII characters, for a font without the
+other ones; `--no-color` runs it without colours, as the `NO_COLOR`
+environment variable does.
 
 ## Keys
 
