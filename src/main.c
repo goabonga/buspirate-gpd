@@ -7,5 +7,7 @@
 
 int main(int argc, char **argv)
 {
-	return buspirate_gpd_cli(argc, argv, stdout, stderr);
+	int status = buspirate_gpd_cli(argc, argv, stdout, stderr);
+
+	return status < 0 ? buspirate_gpd_run() : status;
 }
