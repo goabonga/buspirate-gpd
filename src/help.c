@@ -9,7 +9,7 @@ static const buspirate_gpd_config *bound;
 static buspirate_gpd_config defaults;
 static ctui_help_entry general[3];
 static ctui_help_entry log_keys[6];
-static ctui_help_entry device_keys[12];
+static ctui_help_entry device_keys[13];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
     {"Device", device_keys, COUNT(device_keys)},
@@ -66,6 +66,8 @@ void buspirate_gpd_help_open(buspirate_gpd_help *help)
 	device_keys[10] = entry(c, BUSPIRATE_GPD_ACT_SCAN, "Scan the I2C bus");
 	device_keys[11] =
 	    entry(c, BUSPIRATE_GPD_ACT_MONITOR, "Monitor the UART, or stop");
+	device_keys[12] = entry(c, BUSPIRATE_GPD_ACT_TRANSFER,
+				"Write and read bytes on the bus");
 	log_keys[0] = entry(c, BUSPIRATE_GPD_ACT_UP, "Scroll the log up");
 	log_keys[1] = entry(c, BUSPIRATE_GPD_ACT_DOWN, "Scroll the log down");
 	log_keys[2] = entry(c, BUSPIRATE_GPD_ACT_PAGE_UP, "Scroll a page up");

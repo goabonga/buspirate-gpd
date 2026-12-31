@@ -4,6 +4,7 @@
 #include "request.h"
 
 #include "bp.h"
+#include "bytes.h"
 
 #include <ctui/frame.h>
 #include <ctui/text.h>
@@ -18,6 +19,9 @@ enum { ESC = 27 };
 /* The columns of the dialog, and the rows its form is given at least: a
  * list of choices opens under or over its field. */
 enum { WIDTH = 64, FORM_ROWS = 6 };
+
+/* The text fields. */
+enum { TEXT_SPEED, TEXT_ADDRESS, TEXT_WRITE, TEXT_READ };
 
 static const char *const outputs[] = {"open drain", "3.3 V"};
 static const char *const levels[] = {"low", "high"};
@@ -83,8 +87,9 @@ bool buspirate_gpd_request_configure(buspirate_gpd_request *r,
 	case BUSPIRATE_GPD_MODE_UART:
 		begin(r, BUSPIRATE_GPD_REQUEST_CONFIGURE, s->mode,
 		      "UART settings");
-		snprintf(r->text[0], sizeof(r->text[0]), "%u", s->uart_baud);
-		add(r, ctui_field_text("Speed", r->text[0], 8));
+		snprintf(r->text[TEXT_SPEED], sizeof(r->text[TEXT_SPEED]), "%u",
+			 s->uart_baud);
+		add(r, ctui_field_text("Speed", r->text[TEXT_SPEED], 8));
 		r->fields[0].placeholder = "bit/s";
 		add(r, choice("Format", buspirate_gpd_bp_uart_formats,
 			      BUSPIRATE_GPD_BP_UART_FORMATS, s->uart_format));
@@ -98,6 +103,40 @@ bool buspirate_gpd_request_configure(buspirate_gpd_request *r,
 	default:
 		snprintf(error, cap, "HiZ has no settings");
 		return false;
+	}
+	ready(r);
+	return true;
+}
+
+bool buspirate_gpd_request_transfer(buspirate_gpd_request *r,
+				    const struct buspirate_gpd_state *s,
+				    char *error, size_t cap)
+{
+	ctui_field field;
+
+	if (s->mode != BUSPIRATE_GPD_MODE_I2C &&
+	    s->mode != BUSPIRATE_GPD_MODE_SPI &&
+	    s->mode != BUSPIRATE_GPD_MODE_UART) {
+		snprintf(error, cap, "HiZ has no bus to write to");
+		return false;
+	}
+	begin(r, BUSPIRATE_GPD_REQUEST_TRANSFER, s->mode,
+	      s->mode == BUSPIRATE_GPD_MODE_I2C	  ? "I2C write and read"
+	      : s->mode == BUSPIRATE_GPD_MODE_SPI ? "SPI write and read"
+						  : "UART write");
+	if (s->mode == BUSPIRATE_GPD_MODE_I2C) {
+		field = ctui_field_text("Address", r->text[TEXT_ADDRESS], 5);
+		field.placeholder = "hexadecimal, seven bits";
+		add(r, field);
+	}
+	field = ctui_field_text("Write", r->text[TEXT_WRITE],
+				sizeof(r->text[TEXT_WRITE]));
+	field.placeholder = "a0 1f \"text\\r\\n\"";
+	add(r, field);
+	if (s->mode != BUSPIRATE_GPD_MODE_UART) {
+		field = ctui_field_text("Read", r->text[TEXT_READ], 4);
+		field.placeholder = "number of bytes";
+		add(r, field);
 	}
 	ready(r);
 	return true;
@@ -145,10 +184,60 @@ static bool configure(buspirate_gpd_request *r, struct buspirate_gpd_command *c)
 		c->two_stop = f[2].choice == 1;
 		c->inverted = f[3].choice == 1;
 		c->push_pull = f[4].choice == 1;
-		return number(r, r->text[0], "Speed",
+		return number(r, r->text[TEXT_SPEED], "Speed",
 			      BUSPIRATE_GPD_BP_UART_BAUD_MIN,
 			      BUSPIRATE_GPD_BP_UART_BAUD_MAX, &c->speed);
 	}
+}
+
+/* The seven bits of an I2C address, typed in hexadecimal. */
+static bool address(buspirate_gpd_request *r, uint32_t *out)
+{
+	const char *text = r->text[TEXT_ADDRESS];
+	char *end;
+	unsigned long value;
+
+	errno = 0;
+	value = strtoul(text, &end, 16);
+	if (!text[0] || *end || errno || text[0] == '-' || value > 0x7f) {
+		snprintf(r->error, sizeof(r->error),
+			 "Address: a hexadecimal number from 0 to 7f");
+		return false;
+	}
+	*out = (uint32_t)value;
+	return true;
+}
+
+static bool refuse(buspirate_gpd_request *r, const char *why)
+{
+	snprintf(r->error, sizeof(r->error), "%s", why);
+	return false;
+}
+
+static bool transfer(buspirate_gpd_request *r, struct buspirate_gpd_command *c)
+{
+	char why[120];
+
+	c->op = BUSPIRATE_GPD_OP_TRANSFER;
+	if (r->mode == BUSPIRATE_GPD_MODE_I2C && !address(r, &c->address))
+		return false;
+	if (!buspirate_gpd_bytes_parse(r->text[TEXT_WRITE], c->data,
+				       sizeof(c->data), &c->size, why,
+				       sizeof(why))) {
+		snprintf(r->error, sizeof(r->error), "Write: %s", why);
+		return false;
+	}
+	if (r->mode == BUSPIRATE_GPD_MODE_UART)
+		return c->size ? true : refuse(r, "Write: nothing to write");
+	if (r->text[TEXT_READ][0] && !number(r, r->text[TEXT_READ], "Read", 0,
+					     BUSPIRATE_GPD_BYTES_MAX, &c->read))
+		return false;
+	if (!c->size && !c->read)
+		return refuse(r, "nothing to write or to read");
+	if (r->mode == BUSPIRATE_GPD_MODE_SPI &&
+	    c->size + c->read > BUSPIRATE_GPD_BYTES_MAX)
+		return refuse(r, "at most 256 bytes are written and read");
+	return true;
 }
 
 /* Makes the request of what was filled in, or says what is wrong. */
@@ -157,7 +246,8 @@ submit(buspirate_gpd_request *r, struct buspirate_gpd_command *out)
 {
 	memset(out, 0, sizeof(*out));
 	r->error[0] = '\0';
-	if (!configure(r, out))
+	if (r->kind == BUSPIRATE_GPD_REQUEST_TRANSFER ? !transfer(r, out)
+						      : !configure(r, out))
 		return BUSPIRATE_GPD_REQUEST_OPEN;
 	r->kind = BUSPIRATE_GPD_REQUEST_NONE;
 	return BUSPIRATE_GPD_REQUEST_READY;
@@ -261,6 +351,8 @@ void buspirate_gpd_request_draw(const buspirate_gpd_request *r, int lines,
 			 ctui_attr(CTUI_PAIR_NOTICE_ERROR, false));
 	else
 		ctui_put(box.y + box.height - 2, area.x, area.width,
-			 "Enter: apply   Space: choices   Esc: cancel",
+			 r->kind == BUSPIRATE_GPD_REQUEST_TRANSFER
+			     ? "Enter: run   Esc: cancel"
+			     : "Enter: apply   Space: choices   Esc: cancel",
 			 ctui_attr(CTUI_PAIR_DIALOG_BORDER, false));
 }

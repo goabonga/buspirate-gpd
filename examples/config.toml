@@ -20,6 +20,7 @@ probe = ["r"]
 configure = ["c"]
 scan = ["s"]
 monitor = ["m"]
+transfer = ["t"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]

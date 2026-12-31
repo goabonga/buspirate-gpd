@@ -15,7 +15,8 @@
 
 enum buspirate_gpd_request_kind {
 	BUSPIRATE_GPD_REQUEST_NONE = 0, /* the dialog is closed */
-	BUSPIRATE_GPD_REQUEST_CONFIGURE
+	BUSPIRATE_GPD_REQUEST_CONFIGURE,
+	BUSPIRATE_GPD_REQUEST_TRANSFER
 };
 
 enum buspirate_gpd_request_event {
@@ -32,7 +33,9 @@ typedef struct buspirate_gpd_request {
 	ctui_field fields[BUSPIRATE_GPD_REQUEST_FIELDS];
 	size_t count;
 	ctui_form form;
-	/* What is typed in the text fields. */
+	/* What is typed in the text fields: the speed of the UART, then the
+	 * address, the bytes to write and the count to read of a transfer,
+	 * which are kept from one transfer to the next. */
 	char text[BUSPIRATE_GPD_REQUEST_FIELDS][BUSPIRATE_GPD_REQUEST_TEXT];
 	/* Why the request cannot be made of what was filled in. */
 	char error[160];
@@ -43,6 +46,12 @@ typedef struct buspirate_gpd_request {
 bool buspirate_gpd_request_configure(buspirate_gpd_request *request,
 				     const struct buspirate_gpd_state *state,
 				     char *error, size_t cap);
+
+/* Opens the dialog on the bytes to write to and to read from the bus of
+ * the mode. False, with the reason in error, when the mode has no bus. */
+bool buspirate_gpd_request_transfer(buspirate_gpd_request *request,
+				    const struct buspirate_gpd_state *state,
+				    char *error, size_t cap);
 
 /*
  * Feeds a key to the open dialog: Esc closes it, Enter makes the request
