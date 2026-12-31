@@ -27,7 +27,7 @@ endorsed by, the maker of the Bus Pirate.
 ## Usage
 
 ```bash
-buspirate [--ascii] [--no-color]
+buspirate [--ascii] [--no-color] [--socket PATH]
 buspirate --help
 buspirate --version
 buspirate --dump-config
@@ -38,9 +38,9 @@ buspirate --check-config
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
 
-buspirate asks `buspirate-daemon` twice a second, on
-`$BUSPIRATE_GPD_SOCKET` or `/run/buspirate-gpd/buspirate-daemon.sock`, and
-shows:
+buspirate asks `buspirate-daemon` twice a second, on the socket of
+`--socket PATH`, else of `$BUSPIRATE_GPD_SOCKET`, else on
+`/run/buspirate-gpd/buspirate-daemon.sock`, and shows:
 
 - the Bus Pirate and its serial port, the versions of its hardware, firmware
   and bootloader, and its chip;
