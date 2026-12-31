@@ -32,12 +32,14 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 # The modules buspirate and buspirate-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/bp.o $(BUILD)/bytes.o $(BUILD)/state.o
 LIB_OBJ += $(CORE_OBJ)
+# The modules of buspirate-daemon alone.
+DAEMON_OBJ := $(BUILD)/scan.o
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
 .PHONY: all help test format format-check lint clean install uninstall
 
-all: $(BUILD)/buspirate ## Build buspirate (default target).
+all: $(BUILD)/buspirate $(DAEMON_OBJ) ## Build buspirate (default target).
 
 $(BUILD)/buspirate: $(BUILD)/main.o $(LIB_OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
