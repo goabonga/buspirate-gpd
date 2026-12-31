@@ -312,6 +312,17 @@ class DeviceTests(UiTests):
                 self.socket[:40], "start buspirate-daemon")
         ui.quit()
 
+    def test_socket_option_wins_over_the_variable(self):
+        self.fake = self.plug()
+        self.daemon = self.start_daemon()
+        real, self.socket = self.socket, os.path.join(self.home.name, "none.sock")
+        ui = Session(self)
+        ui.wait("buspirate-daemon is not running")
+        ui.quit()
+        ui = Session(self, args=["--ascii", "--socket", real])
+        ui.wait("Bus Pirate v3.5 on")
+        ui.quit()
+
     def test_shows_the_device_and_its_log(self):
         ui = self.session()
         ui.wait("Firmware v6.1 r1676, bootloader 4.4", "probe 3.30 V",

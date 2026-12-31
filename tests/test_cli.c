@@ -97,6 +97,42 @@ static void test_display_options(void)
 	unsetenv("NO_COLOR");
 }
 
+/* The socket the interface would ask, "" when none is named. */
+static const char *named_socket(void)
+{
+	const char *path = getenv("BUSPIRATE_GPD_SOCKET");
+
+	return path ? path : "";
+}
+
+static void test_socket(void)
+{
+	const char *args[] = {"buspirate", "--socket", "/tmp/x.sock"};
+	const char *mixed[] = {"buspirate", "--ascii", "--socket",
+			       "/tmp/y.sock", "--version"};
+	const char *missing[] = {"buspirate", "--socket"};
+	const char *empty[] = {"buspirate", "--socket", ""};
+	run r;
+
+	unsetenv("BUSPIRATE_GPD_SOCKET");
+	r = cli(3, args);
+	CHECK(r.status == -1);
+	CHECK(r.out[0] == '\0' && r.err[0] == '\0');
+	CHECK(strcmp(named_socket(), "/tmp/x.sock") == 0);
+	/* The option wins over the variable. */
+	r = cli(5, mixed);
+	CHECK(r.status == 0);
+	CHECK(strcmp(named_socket(), "/tmp/y.sock") == 0);
+	unsetenv("BUSPIRATE_GPD_SOCKET");
+	r = cli(2, missing);
+	CHECK(r.status == 2);
+	CHECK(strncmp(r.err, "Usage: buspirate", 16) == 0);
+	r = cli(3, empty);
+	CHECK(r.status == 2);
+	CHECK(getenv("BUSPIRATE_GPD_SOCKET") == NULL);
+	unsetenv("CTUI_ASCII");
+}
+
 static void test_help(void)
 {
 	const char *args[] = {"buspirate", "--help"};
@@ -105,6 +141,7 @@ static void test_help(void)
 	CHECK(r.status == 0);
 	CHECK(strncmp(r.out, "Usage: buspirate", 16) == 0);
 	CHECK(strstr(r.out, "--ascii") && strstr(r.out, "--no-color"));
+	CHECK(strstr(r.out, "--socket PATH"));
 	CHECK(r.err[0] == '\0');
 }
 
@@ -180,6 +217,7 @@ int main(void)
 	test_version();
 	test_interface();
 	test_display_options();
+	test_socket();
 	test_help();
 	test_dump_config();
 	test_check_config();
