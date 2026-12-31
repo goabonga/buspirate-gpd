@@ -511,6 +511,79 @@ class DeviceTests(UiTests):
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
 
+    def close_cell(self, kind, rows=30, columns=100):
+        helper = os.path.join(os.path.dirname(BINARY), "test_request")
+        result = subprocess.run([helper, "--close", kind, str(rows), str(columns)],
+                                capture_output=True, check=True)
+        return tuple(int(n) for n in result.stdout.split())
+
+    def test_configures_spi(self):
+        ui = self.session()
+        ui.keys("2c")
+        ui.wait("SPI settings", "Speed 125 kHz", "Clock idle low", "Enter: apply")
+        # The keys belong to the dialog: nothing is switched behind it.
+        ui.keys("p3")
+        ui.keys("\x1bOC\x1bOC\x1bOB\x1bOC\r")
+        ui.wait("Mode SPI, 1 MHz, clock idle high", "SPI configured", gone=["SPI settings"])
+        self.told(mode=bpd.SIM_SPI, speed=3, power=0)
+        ui.quit()
+
+    def test_configures_i2c_and_uart(self):
+        ui = self.session()
+        ui.keys("3c")
+        ui.wait("I2C settings", "Speed 400 kHz")
+        ui.keys("\x1bOD\x1bOD\r")
+        ui.wait("Mode I2C, 50 kHz", gone=["I2C settings"])
+        self.told(speed=1)
+        ui.keys("4c")
+        ui.wait("UART settings", "Speed 300", "Format 8N", "Stop bits 1")
+        ui.keys("\x7f\x7f\x7f12\r")
+        ui.wait("Speed: a number from 300 to 1000000")
+        ui.keys("\x7f\x7f9600\x1bOB\x1bOC\r")
+        ui.wait("Mode UART, 9600 bit/s, 8E, 1 stop bit", gone=["UART settings"])
+        self.told(mode=bpd.SIM_UART, divisor=416)
+        ui.quit()
+
+    def test_esc_and_the_close_button_leave_the_settings(self):
+        ui = self.session()
+        ui.keys("2c")
+        ui.wait("SPI settings")
+        ui.keys("\x1bOC\x1b")
+        ui.wait(gone=["SPI settings"])
+        before = self.fake.state()["received"]
+        ui.keys("c")
+        ui.wait("SPI settings", "Speed 125 kHz")
+        ui.keys("\x1bOC")
+        ui.wait("Speed 250 kHz")
+        ui.click(*self.close_cell("spi"))
+        ui.wait(gone=["SPI settings"])
+        ui.settle(0.6)
+        # Nothing was sent to the device.
+        self.told(mode=bpd.SIM_SPI, received=before)
+        # In a text field q is a character, and Esc still closes.
+        ui.keys("4c")
+        ui.wait("UART settings")
+        ui.keys("q")
+        self.assertTrue(self.still_running(ui.pid, ui.master))
+        ui.keys("\x1b")
+        ui.wait(gone=["UART settings"])
+        ui.quit()
+
+    def test_settings_need_a_bus_mode_and_follow_it(self):
+        ui = self.session()
+        ui.keys("c")
+        ui.wait("HiZ has no settings", gone=["settings Speed"])
+        ui.keys("3c")
+        ui.wait("I2C settings")
+        # Another client changes the mode: the dialog goes with it.
+        self.assertEqual(bpd.command(self.socket, bpd.OP_MODE, mode=bpd.SPI)[0], bpd.OK)
+        ui.wait("Mode SPI", gone=["I2C settings"])
+        ui.keys("?")
+        ui.wait("c Change the settings of the mode")
+        ui.keys("\x1b")
+        ui.wait(gone=["Keyboard shortcuts"])
+        ui.quit()
+
     def test_a_small_terminal_keeps_working(self):
         self.plug()
         self.start_daemon()
@@ -520,6 +593,8 @@ class DeviceTests(UiTests):
                 ui.wait("Bus Pirate v3.5", "HiZ")
             ui.settle()
             ui.keys("\x1b[5~kj3p?")
+            ui.settle()
+            ui.keys("\x1bc")
             ui.settle()
             ui.keys("\x1b")
             ui.settle()
