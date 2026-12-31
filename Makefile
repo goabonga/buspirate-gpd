@@ -21,6 +21,9 @@ CFLAGS  += -std=c11 -Wall -Wextra -Wpedantic $(WERROR) -Iinclude
 CXXFLAGS ?= -O2
 CXXFLAGS += -std=c++11 -Wall -Wextra -Wpedantic $(WERROR) -Iinclude
 PREFIX  ?= /usr/local
+# The group udev gives the serial ports to: uucp on Arch Linux, dialout on
+# Debian. The service of buspirate-daemon runs with it.
+SERIAL_GROUP ?= uucp
 PYTHON  ?= python3
 SANITIZE ?= address,undefined
 SOURCES := $(wildcard src/*.c src/*.cpp include/*.h tests/*.c tests/*.h)
@@ -142,14 +145,19 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install buspirate, buspirate-daemon and the manual pages under PREFIX, honouring DESTDIR.
+install: all ## Install the programs, the service and the manual pages under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
 	install -Dm755 $(BUILD)/buspirate-daemon $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
+	sed -e 's|@BINDIR@|$(PREFIX)/bin|' -e 's|@SERIAL_GROUP@|$(SERIAL_GROUP)|' systemd/buspirate-daemon.service.in > $(BUILD)/buspirate-daemon.service
+	install -Dm644 $(BUILD)/buspirate-daemon.service $(DESTDIR)$(PREFIX)/lib/systemd/system/buspirate-daemon.service
+	install -Dm644 sysusers/buspirate-gpd.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/buspirate-gpd.conf
 	install -Dm644 doc/buspirate.1 $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 	install -Dm644 doc/buspirate-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/buspirate-daemon.8
 
 uninstall: ## Remove the files installed under PREFIX.
 	rm -f $(DESTDIR)$(PREFIX)/bin/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
+	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/system/buspirate-daemon.service
+	rm -f $(DESTDIR)$(PREFIX)/lib/sysusers.d/buspirate-gpd.conf
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/buspirate-daemon.8
 
@@ -172,5 +180,6 @@ help: ## Show the targets and the build options.
 		'PKG_CONFIG' 'pkg-config executable (default: pkg-config).' \
 		'PREFIX' 'Installation prefix (default: /usr/local).' \
 		'DESTDIR' 'Installation staging directory.' \
+		'SERIAL_GROUP' 'Group of the serial ports, given to the service (default: uucp, as on Arch Linux).' \
 		'PYTHON' 'Python 3 executable of the daemon and interface tests (default: python3).' \
 		'SANITIZE' 'Test sanitizers (default: address,undefined; empty disables them).'
