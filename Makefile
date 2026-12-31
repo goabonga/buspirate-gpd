@@ -142,14 +142,16 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install buspirate, buspirate-daemon and the manual page under PREFIX, honouring DESTDIR.
+install: all ## Install buspirate, buspirate-daemon and the manual pages under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
 	install -Dm755 $(BUILD)/buspirate-daemon $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
 	install -Dm644 doc/buspirate.1 $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
+	install -Dm644 doc/buspirate-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/buspirate-daemon.8
 
 uninstall: ## Remove the files installed under PREFIX.
 	rm -f $(DESTDIR)$(PREFIX)/bin/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
+	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/buspirate-daemon.8
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
