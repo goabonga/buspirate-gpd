@@ -155,7 +155,7 @@ lint: ## Analyse the sources with clang-tidy.
 	clang-tidy --quiet $(filter %.c,$(SOURCES)) -- -std=c11 -Iinclude $(CPPFLAGS)
 	clang-tidy --quiet $(filter %.cpp,$(SOURCES)) -- -std=c++11 -Iinclude $(CPPFLAGS)
 
-install: all ## Install the programs, the service and the manual pages under PREFIX, honouring DESTDIR.
+install: all ## Install the programs, the service, the manual pages, the example configurations and the licence under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
 	install -Dm755 $(BUILD)/buspirate-daemon $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
 	sed -e 's|@BINDIR@|$(PREFIX)/bin|' -e 's|@SERIAL_GROUP@|$(SERIAL_GROUP)|' systemd/buspirate-daemon.service.in > $(BUILD)/buspirate-daemon.service
@@ -163,6 +163,9 @@ install: all ## Install the programs, the service and the manual pages under PRE
 	install -Dm644 sysusers/buspirate-gpd.conf $(DESTDIR)$(PREFIX)/lib/sysusers.d/buspirate-gpd.conf
 	install -Dm644 doc/buspirate.1 $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 	install -Dm644 doc/buspirate-daemon.8 $(DESTDIR)$(PREFIX)/share/man/man8/buspirate-daemon.8
+	install -Dm644 examples/config.toml $(DESTDIR)$(PREFIX)/share/doc/buspirate-gpd/config.toml
+	install -Dm644 examples/daemon.toml $(DESTDIR)$(PREFIX)/share/doc/buspirate-gpd/daemon.toml
+	install -Dm644 LICENSE $(DESTDIR)$(PREFIX)/share/licenses/buspirate-gpd/LICENSE
 
 uninstall: ## Remove the files installed under PREFIX.
 	rm -f $(DESTDIR)$(PREFIX)/bin/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate-daemon
@@ -170,6 +173,9 @@ uninstall: ## Remove the files installed under PREFIX.
 	rm -f $(DESTDIR)$(PREFIX)/lib/sysusers.d/buspirate-gpd.conf
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man1/buspirate.1
 	rm -f $(DESTDIR)$(PREFIX)/share/man/man8/buspirate-daemon.8
+	rm -f $(DESTDIR)$(PREFIX)/share/doc/buspirate-gpd/config.toml
+	rm -f $(DESTDIR)$(PREFIX)/share/doc/buspirate-gpd/daemon.toml
+	rm -f $(DESTDIR)$(PREFIX)/share/licenses/buspirate-gpd/LICENSE
 
 clean: ## Remove build artifacts.
 	rm -rf $(BUILD)
