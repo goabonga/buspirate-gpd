@@ -29,6 +29,15 @@ static const action_spec actions[BUSPIRATE_GPD_ACT_COUNT] = {
     [BUSPIRATE_GPD_ACT_PAGE_DOWN] = {"page-down", {"PageDown"}},
     [BUSPIRATE_GPD_ACT_TOP] = {"top", {"Home"}},
     [BUSPIRATE_GPD_ACT_BOTTOM] = {"bottom", {"End"}},
+    [BUSPIRATE_GPD_ACT_MODE_HIZ] = {"mode-hiz", {"1"}},
+    [BUSPIRATE_GPD_ACT_MODE_SPI] = {"mode-spi", {"2"}},
+    [BUSPIRATE_GPD_ACT_MODE_I2C] = {"mode-i2c", {"3"}},
+    [BUSPIRATE_GPD_ACT_MODE_UART] = {"mode-uart", {"4"}},
+    [BUSPIRATE_GPD_ACT_POWER] = {"power", {"p"}},
+    [BUSPIRATE_GPD_ACT_PULLUPS] = {"pullups", {"u"}},
+    [BUSPIRATE_GPD_ACT_AUX] = {"aux", {"a"}},
+    [BUSPIRATE_GPD_ACT_CS] = {"cs", {"e"}},
+    [BUSPIRATE_GPD_ACT_PROBE] = {"probe", {"r"}},
 };
 
 static int normalize(int key)
