@@ -597,6 +597,33 @@ class DeviceTests(UiTests):
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
 
+    def test_monitors_the_uart(self):
+        ui = self.session()
+        ui.keys("m")
+        ui.wait("this needs the UART mode")
+        ui.keys("4")
+        ui.wait("Receive the bytes received are not read")
+        self.fake.receive(b"lost")
+        ui.keys("m")
+        ui.wait("Receive the bytes received are logged", "monitoring the bytes received")
+        self.told(echo=1)
+        self.fake.receive(b"hello\r\n")
+        ui.wait("68 65 6c 6c 6f 0d 0a", "hello..")
+        self.assertNotIn("lost", ui.words())
+        ui.keys("m")
+        ui.wait("Receive the bytes received are not read", "not monitoring")
+        self.told(echo=0)
+        # Entering a mode stops the monitor.
+        ui.keys("m")
+        ui.wait("Receive the bytes received are logged")
+        ui.keys("4")
+        ui.wait("Receive the bytes received are not read")
+        ui.keys("?")
+        ui.wait("m Monitor the UART, or stop")
+        ui.keys("\x1b")
+        ui.wait(gone=["Keyboard shortcuts"])
+        ui.quit()
+
     def test_a_small_terminal_keeps_working(self):
         self.plug()
         self.start_daemon()
