@@ -23,6 +23,12 @@ typedef struct action_spec {
 static const action_spec actions[BUSPIRATE_GPD_ACT_COUNT] = {
     [BUSPIRATE_GPD_ACT_HELP] = {"help", {"F1", "?"}},
     [BUSPIRATE_GPD_ACT_QUIT] = {"quit", {"q", "Ctrl+Q"}},
+    [BUSPIRATE_GPD_ACT_UP] = {"up", {"Up", "k"}},
+    [BUSPIRATE_GPD_ACT_DOWN] = {"down", {"Down", "j"}},
+    [BUSPIRATE_GPD_ACT_PAGE_UP] = {"page-up", {"PageUp"}},
+    [BUSPIRATE_GPD_ACT_PAGE_DOWN] = {"page-down", {"PageDown"}},
+    [BUSPIRATE_GPD_ACT_TOP] = {"top", {"Home"}},
+    [BUSPIRATE_GPD_ACT_BOTTOM] = {"bottom", {"End"}},
 };
 
 static int normalize(int key)

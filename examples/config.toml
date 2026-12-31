@@ -2,6 +2,12 @@
 [keybindings]
 help = ["F1", "?"]
 quit = ["q", "Ctrl+Q"]
+up = ["Up", "k"]
+down = ["Down", "j"]
+page-up = ["PageUp"]
+page-down = ["PageDown"]
+top = ["Home"]
+bottom = ["End"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]

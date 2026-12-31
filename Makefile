@@ -31,7 +31,7 @@ HEADERS := $(wildcard include/*.h)
 BUILD   := build
 
 LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
-	$(BUILD)/toml_bridge.o
+	$(BUILD)/view.o $(BUILD)/toml_bridge.o
 # The modules buspirate and buspirate-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/bp.o $(BUILD)/bytes.o $(BUILD)/state.o \
 	$(BUILD)/socket.o
