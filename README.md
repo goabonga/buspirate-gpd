@@ -8,9 +8,11 @@ A companion terminal application for the Bus Pirate debugging tool.
 
 It is made of two programs: `buspirate-daemon`, which detects a Bus Pirate
 v3.6, holds its serial port and serves it on a Unix socket, and `buspirate`,
-the terminal interface, which shows what the daemon holds and acts on it.
-buspirate has no feature beyond what is described here yet: it does not
-write to a bus.
+the terminal interface, which shows what the daemon holds and acts on it:
+the mode, the power supplies, the pull-ups and the pins, and the I2C, SPI and
+UART buses. The other functions of the Bus Pirate — 1-Wire, raw 2-wire and
+3-wire, JTAG, the programmers, PWM, the frequency counter, the logic
+analyser, the bus sniffers and the UART bridge — are not supported.
 
 Only the Bus Pirate v3 hardware (v3.6, and the v3a, v3b and v3.5 that run
 the same firmware) is supported; the Bus Pirate v4, v5 and v6 are not.
@@ -90,6 +92,21 @@ but every chip of the bus sees its address: it is run only when asked.
 `m` starts and stops the monitor of the UART: while it is on, the bytes the
 Bus Pirate receives are added to the log, in hexadecimal and as text. They
 are not read while it is off, and entering a mode stops it.
+
+`t` writes and reads bytes on the bus of the mode; `Enter` runs the
+operation, `Esc` or the close button gives it up. The bytes written and read
+are added to the log.
+
+| Mode | Operation |
+| ---- | --------- |
+| I2C | the bytes are written to the chip at the seven bit address given (in hexadecimal), then as many bytes as asked are read from it; the bus is stopped at the first byte the chip does not acknowledge |
+| SPI | CS is driven low, the bytes are written, then as many bytes as asked are read, and CS is released; what the chip sent while the bytes were written is in the log too |
+| UART | the bytes are sent |
+
+The bytes are typed as hexadecimal bytes (`a0`, `0x1f`), runs of them
+(`a01f`) and texts between double quotes (`"AT\r\n"`, with the escapes
+`\r`, `\n`, `\t`, `\0`, `\\` and `\"`), separated by spaces or commas.
+One operation writes and reads at most 256 bytes.
 
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why — a serial port
@@ -240,6 +257,7 @@ DeviceAllow=char-ttyACM rw
 | `a` | drive AUX high or low (bus modes) |
 | `e` | drive CS high or low (bus modes) |
 | `c` | change the settings of the mode |
+| `t` | write and read bytes on the bus |
 | `s` | scan the I2C bus |
 | `m` | start or stop the monitor of the UART |
 | `r` | look for a Bus Pirate again |
@@ -268,7 +286,7 @@ buspirate --check-config                                  # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
 `page-down`, `top`, `bottom`, `mode-hiz`, `mode-spi`, `mode-i2c`,
-`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`, `monitor`) to a
+`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`, `monitor`, `transfer`) to a
 shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
