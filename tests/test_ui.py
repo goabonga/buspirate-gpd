@@ -391,6 +391,126 @@ class DeviceTests(UiTests):
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
 
+    def told(self, **expected):
+        """Waits until the device was told what is expected of it."""
+        def reached():
+            state = self.fake.state()
+            return all(state[name] == value for name, value in expected.items())
+        bpd.wait_for(reached)
+
+    def test_nothing_is_switched_without_being_asked(self):
+        ui = self.session()
+        ui.settle(1.2)
+        self.told(mode=bpd.SIM_BBIO, power=0, pullups=0, restarts=1)
+        ui.quit()
+        self.told(mode=bpd.SIM_BBIO, power=0, pullups=0, restarts=1)
+
+    def test_enters_the_modes(self):
+        ui = self.session()
+        ui.keys("3")
+        ui.wait("Mode I2C, 400 kHz", "I2C mode, the supplies and the pull-ups off",
+                "Outputs power supplies off, pull-ups off, AUX low, CS high")
+        self.told(mode=bpd.SIM_I2C)
+        ui.keys("2")
+        ui.wait("Mode SPI, 125 kHz")
+        self.told(mode=bpd.SIM_SPI)
+        ui.keys("4")
+        ui.wait("Mode UART, 300 bit/s", "Receive the bytes received are not read")
+        self.told(mode=bpd.SIM_UART)
+        ui.keys("1")
+        ui.wait("Mode HiZ Outputs", "probe 3.30 V")
+        self.told(mode=bpd.SIM_BBIO)
+        ui.quit()
+
+    def test_a_click_on_a_tab_enters_its_mode(self):
+        ui = self.session()
+        ui.wait("HiZ", "SPI", "I2C", "UART")
+        y, x = ui.screen.find(" I2C ")
+        self.assertEqual(y, 0)
+        ui.click(y, x + 2)
+        ui.wait("Mode I2C, 400 kHz")
+        self.told(mode=bpd.SIM_I2C)
+        # A click on the tab of the mode the device is in changes nothing.
+        self.assertEqual(bpd.command(self.socket, bpd.OP_SWITCH, target=bpd.POWER, on=True)[0], bpd.OK)
+        ui.wait("power supplies on")
+        y, x = ui.screen.find(" I2C ")
+        ui.click(y, x + 2)
+        ui.settle(0.8)
+        self.told(mode=bpd.SIM_I2C, power=1)
+        y, x = ui.screen.find(" HiZ ")
+        ui.click(y, x + 2)
+        ui.wait("Mode HiZ Outputs power supplies off")
+        self.told(mode=bpd.SIM_BBIO, power=0)
+        ui.quit()
+
+    def test_switches_the_supplies_and_the_pins(self):
+        ui = self.session()
+        ui.keys("p")
+        ui.wait("Outputs power supplies on, pull-ups off", "HiZ power supplies on")
+        self.told(power=1, pullups=0)
+        ui.keys("u")
+        ui.wait("Outputs power supplies on, pull-ups on")
+        self.told(power=1, pullups=1)
+        ui.keys("p")
+        ui.wait("Outputs power supplies off, pull-ups on")
+        self.told(power=0, pullups=1)
+        # AUX and CS are pins of the bus modes.
+        ui.keys("a")
+        ui.wait("AUX and CS are driven in a bus mode only")
+        ui.keys("2")
+        ui.wait("Mode SPI", "Outputs power supplies off, pull-ups off, AUX low, CS high")
+        self.told(power=0, pullups=0)
+        ui.keys("a")
+        ui.wait("AUX high, CS high")
+        self.told(aux=1, cs=1, power=0)
+        ui.keys("e")
+        ui.wait("AUX high, CS low")
+        self.told(aux=1, cs=0)
+        ui.keys("ae")
+        ui.wait("AUX low, CS high")
+        self.told(aux=0, cs=1, power=0, pullups=0)
+        ui.quit()
+
+    def test_probe_looks_for_a_bus_pirate_again(self):
+        self.fake = self.plug(kind="silent")
+        self.start_daemon()
+        ui = Session(self)
+        ui.wait("no Bus Pirate answered the probe")
+        self.told(received=20)
+        ui.settle(1.5)
+        self.told(received=20)
+        ui.keys("r")
+        self.told(received=40, zeros=1)
+        ui.quit()
+
+    def test_actions_without_a_daemon_or_a_device(self):
+        ui = Session(self)
+        ui.wait("buspirate-daemon is not running")
+        ui.keys("p3r")
+        ui.wait("no daemon buspirate-daemon is not running")
+        self.start_daemon()
+        ui.wait("no Bus Pirate")
+        ui.keys("p")
+        ui.wait("no device no Bus Pirate is held")
+        ui.quit()
+
+    def test_the_configuration_binds_the_device_actions(self):
+        self.configure('[keybindings]\npower = "P"\nmode-i2c = ["i", "F5"]\n')
+        ui = self.session()
+        ui.keys("p3")
+        ui.settle(0.6)
+        self.told(mode=bpd.SIM_BBIO, power=0)
+        ui.keys("P")
+        self.told(power=1)
+        ui.keys("\x1b[15~")
+        self.told(mode=bpd.SIM_I2C)
+        ui.keys("?")
+        ui.wait("P Switch the power supplies", "i / F5 I2C mode",
+                "e Drive CS high or low", "r Look for a Bus Pirate again")
+        ui.keys("\x1b")
+        ui.wait(gone=["Keyboard shortcuts"])
+        ui.quit()
+
     def test_a_small_terminal_keeps_working(self):
         self.plug()
         self.start_daemon()
@@ -399,7 +519,7 @@ class DeviceTests(UiTests):
             if rows == 6:
                 ui.wait("Bus Pirate v3.5", "HiZ")
             ui.settle()
-            ui.keys("\x1b[5~kj?")
+            ui.keys("\x1b[5~kj3p?")
             ui.settle()
             ui.keys("\x1b")
             ui.settle()
