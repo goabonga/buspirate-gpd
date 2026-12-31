@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #define SIM_UNUSED __attribute__((unused))
@@ -43,6 +44,7 @@ enum sim_kind {
 
 enum sim_mode { SIM_TEXT, SIM_BBIO, SIM_SPI, SIM_I2C, SIM_UART };
 
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
 struct sim {
 	int master, wake[2];
 	char slave[128];
@@ -497,6 +499,71 @@ static SIM_UNUSED bool sim_only_zeros(struct sim *sim)
 		only = only && sim->received[i] == 0;
 	pthread_mutex_unlock(&sim->lock);
 	return only;
+}
+
+static void sim_mkdirs(char *path)
+{
+	for (char *p = path + 1; *p; p++) {
+		if (*p != '/')
+			continue;
+		*p = '\0';
+		(void)mkdir(path, 0700);
+		*p = '/';
+	}
+}
+
+/*
+ * Shows the port as the ttyUSB name of an FT232R adapter in the tree
+ * under root: what sysfs says of it, and root/dev/name, a link to it.
+ */
+static SIM_UNUSED void sim_tree_plug(const char *root, const char *name,
+				     const char *port)
+{
+	static const char *const files[][2] = {{"idVendor", "0403\n"},
+					       {"idProduct", "6001\n"}};
+	char path[8192], target[512];
+	FILE *f;
+
+	for (size_t i = 0; i < 2; i++) {
+		snprintf(path, sizeof(path), "%s/sys/devices/usb1/%s/%s", root,
+			 name, files[i][0]);
+		sim_mkdirs(path);
+		f = fopen(path, "w");
+		if (!f) {
+			perror(path);
+			exit(2);
+		}
+		fputs(files[i][1], f);
+		fclose(f);
+	}
+	snprintf(path, sizeof(path),
+		 "%s/sys/devices/usb1/%s/%s:1.0/%s/tty/%s/dev", root, name,
+		 name, name, name);
+	sim_mkdirs(path);
+	(void)mkdir(path, 0700);
+	snprintf(path, sizeof(path), "%s/sys/class/tty/%s", root, name);
+	sim_mkdirs(path);
+	snprintf(target, sizeof(target),
+		 "../../devices/usb1/%s/%s:1.0/%s/tty/%s", name, name, name,
+		 name);
+	snprintf(path, sizeof(path), "%s/sys/class/tty/%s", root, name);
+	if (symlink(target, path) < 0)
+		perror(path);
+	snprintf(path, sizeof(path), "%s/dev/%s", root, name);
+	sim_mkdirs(path);
+	if (symlink(port, path) < 0)
+		perror(path);
+}
+
+/* Takes the port out of the tree. */
+static SIM_UNUSED void sim_tree_unplug(const char *root, const char *name)
+{
+	char path[8192];
+
+	snprintf(path, sizeof(path), "%s/sys/class/tty/%s", root, name);
+	unlink(path);
+	snprintf(path, sizeof(path), "%s/dev/%s", root, name);
+	unlink(path);
 }
 
 #endif /* BUSPIRATE_GPD_TEST_SIM_H */
