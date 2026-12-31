@@ -1,5 +1,9 @@
 # buspirate-gpd
 
+[![ci](https://github.com/goabonga/buspirate-gpd/actions/workflows/ci.yml/badge.svg)](https://github.com/goabonga/buspirate-gpd/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/goabonga/buspirate-gpd)](https://github.com/goabonga/buspirate-gpd/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A companion terminal application for the Bus Pirate debugging tool.
 
 buspirate has no feature beyond what is described here yet: it does not
@@ -33,3 +37,28 @@ make format-check   # clang-format
 make lint           # clang-tidy
 make format         # apply clang-format
 ```
+
+## Continuous integration and releases
+
+The `ci` workflow lints, builds (gcc and clang) and tests (with the
+sanitizers) the project in an Arch Linux container, and validates the
+workflows and the release configuration.
+
+Releases are computed by [multicz](https://github.com/goabonga/multicz) from
+Conventional Commits. After a green `ci` on `main`, the `release` workflow
+bumps the version, tags, creates the GitHub release and attaches a
+`buspirate-<version>-linux-x86_64.tar.gz` binary built on Arch Linux, with its
+SHA-256. The workflows need the `GH_PAT`, `GPG_PRIVATE_KEY` and
+`GPG_PASSPHRASE` repository secrets.
+
+Commits on `main` must be signed. The branch ruleset in
+`.github/rulesets/main.json` enforces this and the required checks; apply it
+with `scripts/apply-rulesets.sh`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
