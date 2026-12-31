@@ -19,7 +19,8 @@ int buspirate_gpd_cli(int argc, char **argv, FILE *out, FILE *err)
 	    (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
 		fputs(usage, out);
 		fputs("\nA companion terminal application for the Bus Pirate "
-		      "debugging tool.\nq or Ctrl+Q quits.\n",
+		      "debugging tool.\nF1 or ? shows the shortcuts; q "
+		      "or Ctrl+Q quits.\n",
 		      out);
 		return 0;
 	}

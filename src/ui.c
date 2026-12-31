@@ -2,6 +2,7 @@
 /* Copyright (c) 2026 Chris <goabonga@pm.me> */
 
 #include "buspirate-gpd.h"
+#include "help.h"
 
 #include <ctui/statusbar.h>
 #include <ctui/tabbar.h>
@@ -13,7 +14,7 @@
 
 #define CTRL_Q 17
 
-static void draw(void)
+static void draw(const buspirate_gpd_help *help)
 {
 	ctui_tab tab = {.label = "buspirate-gpd", .enabled = true};
 	ctui_tabbar bar = {.tabs = &tab, .count = 1};
@@ -26,20 +27,39 @@ static void draw(void)
 		ctui_tabbar_draw(0, &bar);
 	if (LINES > 1)
 		ctui_statusbar_draw(LINES - 1, left, 1, right, 1);
+	buspirate_gpd_help_draw(help);
 	refresh();
+}
+
+static void mouse(buspirate_gpd_help *help)
+{
+	MEVENT event;
+
+	/* One KEY_MOUSE can stand for several queued events. */
+	while (getmouse(&event) == OK)
+		buspirate_gpd_help_mouse(help, event.y, event.x, event.bstate,
+					 LINES, COLS);
 }
 
 static int loop(void)
 {
+	buspirate_gpd_help help = {0};
+
 	for (;;) {
-		draw();
+		draw(&help);
 		int key = getch();
 		if (key == ERR)
 			return 1;
-		if (key == 'q' || key == CTRL_Q)
-			return 0;
 		if (key == KEY_RESIZE)
 			clearok(stdscr, true);
+		else if (key == KEY_MOUSE)
+			mouse(&help);
+		else if (help.open)
+			buspirate_gpd_help_key(&help, key, LINES, COLS);
+		else if (key == KEY_F(1) || key == '?')
+			buspirate_gpd_help_open(&help);
+		else if (key == 'q' || key == CTRL_Q)
+			return 0;
 	}
 }
 
@@ -61,6 +81,9 @@ int buspirate_gpd_run(void)
 	int status = 1;
 	if (ready) {
 		curs_set(0);
+		set_escdelay(25);
+		mouseinterval(0);
+		mousemask(ALL_MOUSE_EVENTS, NULL);
 		ctui_theme_init();
 		status = loop();
 	}
