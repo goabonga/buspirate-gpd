@@ -125,6 +125,38 @@ bus sniffers, the transparent UART bridge, PWM, the frequency counter,
 continuous voltage measurement, the logic analyser, the self-tests and the
 reading of the supply voltages.
 
+### The service
+
+`make install` also installs `buspirate-daemon.service` and the system user
+`buspirate-gpd` it runs as: without any capability, without network, and
+with no device but the USB serial ports (`ttyUSB`). The service is given the
+group that owns the serial ports, `uucp` as on Arch Linux; build with
+`make SERIAL_GROUP=dialout install` where the ports belong to `dialout`.
+Create the user, then start the daemon now and at every boot:
+
+```bash
+sudo systemd-sysusers
+sudo systemctl enable --now buspirate-daemon.service
+```
+
+The socket belongs to the group `buspirate-gpd`: add the users who run
+`buspirate` to it, then log in again. They do not need to be in the group of
+the serial ports.
+
+```bash
+sudo usermod -aG buspirate-gpd "$USER"
+```
+
+`journalctl -u buspirate-daemon.service` shows why the daemon cannot start.
+A `path` of the configuration that is not a `ttyUSB` port must also be
+allowed to the service, with a drop-in (`sudo systemctl edit
+buspirate-daemon.service`):
+
+```ini
+[Service]
+DeviceAllow=char-ttyACM rw
+```
+
 ## Exit status
 
 | Status | Meaning |
@@ -179,7 +211,9 @@ make
 
 `make` builds `build/buspirate` and `build/buspirate-daemon`.
 `make install` installs both under `$(PREFIX)/bin` (default `/usr/local`)
-and the manual page under `$(PREFIX)/share/man/man1`, honouring `DESTDIR`; `man ./doc/buspirate.1` reads it from the sources.
+the service under `$(PREFIX)/lib/systemd/system`, the system user under
+`$(PREFIX)/lib/sysusers.d` and the manual pages under
+`$(PREFIX)/share/man`, honouring `DESTDIR`; `man ./doc/buspirate.1` reads it from the sources.
 `make uninstall` removes the files `make install` put there.
 
 `make help` lists the targets and the build options.
@@ -196,7 +230,7 @@ The device tests run against a simulated Bus Pirate on a pseudo-terminal,
 and the daemon tests start `buspirate-daemon` on such devices; no test opens
 a serial port of the machine. The interface tests drive the program in a
 pseudo-terminal.
-`make test` also stages `make install` and checks the manual page.
+`make test` also stages `make install` and checks what it ships.
 
 ## Code quality
 
