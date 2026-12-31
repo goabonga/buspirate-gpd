@@ -9,7 +9,7 @@ BUILD   := build
 
 LIB_OBJ := $(BUILD)/cli.o
 
-.PHONY: all help clean install
+.PHONY: all help test clean install
 
 all: $(BUILD)/buspirate ## Build buspirate (default target).
 
@@ -21,6 +21,15 @@ $(BUILD)/%.o: src/%.c include/buspirate-gpd.h | $(BUILD)
 
 $(BUILD):
 	mkdir -p $@
+
+# Unit tests, built with the address and undefined behaviour sanitizers.
+# Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
+test: $(BUILD)/test_cli ## Run the unit tests.
+	$(BUILD)/test_cli
+
+$(BUILD)/test_cli: tests/test_cli.c src/cli.c include/buspirate-gpd.h | $(BUILD)
+	$(CC) $(CFLAGS) -g -fno-pie -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all \
+		$(LDFLAGS) -o $@ tests/test_cli.c src/cli.c
 
 install: all ## Install buspirate under PREFIX, honouring DESTDIR.
 	install -Dm755 $(BUILD)/buspirate $(DESTDIR)$(PREFIX)/bin/buspirate
