@@ -65,7 +65,7 @@ $(BUILD):
 # Unit tests, built with the address and undefined behaviour sanitizers.
 # Non-PIE keeps the executable outside the ASan shadow range on hardened kernels.
 # Disable them with `make test SANITIZE=` where the platform rejects them.
-test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_bp $(BUILD)/test_bytes $(BUILD)/test_state $(BUILD)/test_scan $(BUILD)/test_device $(BUILD)/test_daemon $(BUILD)/test_client $(BUILD)/test_daemon_config $(BUILD)/test_view $(BUILD)/fake_buspirate $(BUILD)/buspirate $(BUILD)/buspirate-daemon ## Run the unit, daemon, interface and install tests.
+test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wire $(BUILD)/test_bp $(BUILD)/test_bytes $(BUILD)/test_state $(BUILD)/test_scan $(BUILD)/test_device $(BUILD)/test_daemon $(BUILD)/test_client $(BUILD)/test_daemon_config $(BUILD)/test_view $(BUILD)/test_request $(BUILD)/fake_buspirate $(BUILD)/buspirate $(BUILD)/buspirate-daemon ## Run the unit, daemon, interface and install tests.
 	$(BUILD)/test_cli
 	$(BUILD)/test_config
 	$(BUILD)/test_help
@@ -79,6 +79,7 @@ test: $(BUILD)/test_cli $(BUILD)/test_config $(BUILD)/test_help $(BUILD)/test_wi
 	$(BUILD)/test_client
 	$(BUILD)/test_daemon_config
 	$(BUILD)/test_view
+	$(BUILD)/test_request
 	$(BUILD)/buspirate --dump-config | cmp - examples/config.toml
 	$(BUILD)/buspirate-daemon --dump-config | cmp - examples/daemon.toml
 	$(PYTHON) tests/test_daemon.py $(BUILD)/buspirate-daemon $(BUILD)/fake_buspirate
@@ -139,6 +140,10 @@ $(BUILD)/fake_buspirate: tests/fake_buspirate.c tests/sim.h | $(BUILD)
 $(BUILD)/test_view: tests/test_view.c src/view.c src/client.c src/socket.c src/state.c src/wire.c src/bp.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_view.c src/view.c src/client.c src/socket.c src/state.c src/wire.c src/bp.c
+
+$(BUILD)/test_request: tests/test_request.c src/request.c src/state.c src/wire.c src/bp.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
+		$(LDFLAGS) -o $@ tests/test_request.c src/request.c src/state.c src/wire.c src/bp.c $(LDLIBS)
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
