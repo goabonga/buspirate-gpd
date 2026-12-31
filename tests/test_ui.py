@@ -97,6 +97,15 @@ class UiTests(unittest.TestCase):
         os.write(master, b"\x11")
         self.assertEqual(self.wait_exit(pid, master), 0)
 
+    def test_the_footer_starts_with_the_name_and_ends_with_the_version(self):
+        version = subprocess.run([BINARY, "--version"], capture_output=True, check=True).stdout.strip()
+        pid, master = self.spawn()
+        data = self.read_until(master, version)
+        self.assertLess(data.rindex(b"buspirate-gpd"), data.rindex(version))
+        self.assertNotIn(b"buspirate-gpd", data[data.rindex(version):])
+        os.write(master, b"q")
+        self.assertEqual(self.wait_exit(pid, master), 0)
+
     def test_the_header_starts_with_the_brand_icon(self):
         pid, master = self.spawn()
         data = self.read_until(master, b"buspirate-gpd")
