@@ -30,6 +30,14 @@ buspirate --check-config
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
 
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| `0` | success |
+| `1` | the terminal is not interactive or cannot be initialised, or the configuration is invalid |
+| `2` | invalid command line; the usage is printed on the standard error |
+
 ## Keys
 
 | Default keys | Action |
