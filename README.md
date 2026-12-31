@@ -83,6 +83,10 @@ with: I2C at 400 kHz; SPI at 125 kHz, clock idle low, data out on the active
 to idle edge, sampled at the middle, open drain; UART at 300 bit/s, 8N, 1
 stop bit, idle high, open drain.
 
+`s` scans the I2C bus: each seven bit address from 0x08 to 0x77 is addressed
+for a write, and those that acknowledged are named. A scan writes no data,
+but every chip of the bus sees its address: it is run only when asked.
+
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why — a serial port
 that did not answer as a Bus Pirate v3 is named — and keeps asking: a device
@@ -232,6 +236,7 @@ DeviceAllow=char-ttyACM rw
 | `a` | drive AUX high or low (bus modes) |
 | `e` | drive CS high or low (bus modes) |
 | `c` | change the settings of the mode |
+| `s` | scan the I2C bus |
 | `r` | look for a Bus Pirate again |
 | `Up`, `k` | scroll the log up |
 | `Down`, `j` | scroll the log down |
@@ -258,7 +263,7 @@ buspirate --check-config                                  # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
 `page-down`, `top`, `bottom`, `mode-hiz`, `mode-spi`, `mode-i2c`,
-`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`) to a
+`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`) to a
 shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
