@@ -311,8 +311,10 @@ make
 `make` builds `build/buspirate` and `build/buspirate-daemon`.
 `make install` installs both under `$(PREFIX)/bin` (default `/usr/local`)
 the service under `$(PREFIX)/lib/systemd/system`, the system user under
-`$(PREFIX)/lib/sysusers.d` and the manual pages under
-`$(PREFIX)/share/man`, honouring `DESTDIR`; `man ./doc/buspirate.1` reads it from the sources.
+`$(PREFIX)/lib/sysusers.d`, the manual pages under `$(PREFIX)/share/man`,
+the two example configurations under `$(PREFIX)/share/doc/buspirate-gpd`
+and the licence under `$(PREFIX)/share/licenses/buspirate-gpd`, honouring
+`DESTDIR`; `man ./doc/buspirate.1` reads it from the sources.
 `make uninstall` removes the files `make install` put there.
 
 `make help` lists the targets and the build options.
