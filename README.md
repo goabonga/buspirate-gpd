@@ -87,6 +87,10 @@ stop bit, idle high, open drain.
 for a write, and those that acknowledged are named. A scan writes no data,
 but every chip of the bus sees its address: it is run only when asked.
 
+`m` starts and stops the monitor of the UART: while it is on, the bytes the
+Bus Pirate receives are added to the log, in hexadecimal and as text. They
+are not read while it is off, and entering a mode stops it.
+
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why — a serial port
 that did not answer as a Bus Pirate v3 is named — and keeps asking: a device
@@ -237,6 +241,7 @@ DeviceAllow=char-ttyACM rw
 | `e` | drive CS high or low (bus modes) |
 | `c` | change the settings of the mode |
 | `s` | scan the I2C bus |
+| `m` | start or stop the monitor of the UART |
 | `r` | look for a Bus Pirate again |
 | `Up`, `k` | scroll the log up |
 | `Down`, `j` | scroll the log down |
@@ -263,7 +268,7 @@ buspirate --check-config                                  # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
 `page-down`, `top`, `bottom`, `mode-hiz`, `mode-spi`, `mode-i2c`,
-`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`) to a
+`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`, `monitor`) to a
 shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
