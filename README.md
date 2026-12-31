@@ -23,6 +23,14 @@ buspirate --help
 buspirate --version
 ```
 
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `F1`, `?` | show the keyboard shortcuts |
+| `Esc` | close the keyboard shortcuts |
+| `q`, `Ctrl+Q` | quit |
+
 ## Build
 
 ```bash
