@@ -30,6 +30,7 @@ typedef enum buspirate_gpd_action {
 	BUSPIRATE_GPD_ACT_CS,
 	BUSPIRATE_GPD_ACT_PROBE,
 	BUSPIRATE_GPD_ACT_CONFIGURE,
+	BUSPIRATE_GPD_ACT_SCAN,
 	BUSPIRATE_GPD_ACT_COUNT
 } buspirate_gpd_action;
 

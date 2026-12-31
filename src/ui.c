@@ -414,6 +414,9 @@ static bool key(struct ui *ui, int pressed)
 			    .op = BUSPIRATE_GPD_OP_PROBE});
 	else if (action == BUSPIRATE_GPD_ACT_CONFIGURE)
 		configure(ui);
+	else if (action == BUSPIRATE_GPD_ACT_SCAN)
+		run(ui, &(struct buspirate_gpd_command){
+			    .op = BUSPIRATE_GPD_OP_I2C_SCAN});
 	else if (log_key(action) && ui->log_box.height > 0)
 		ctui_logview_key(&ui->lines, log_key(action), ui->log_box.width,
 				 ui->log_box.height);
