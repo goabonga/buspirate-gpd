@@ -8,9 +8,17 @@
 static const buspirate_gpd_config *bound;
 static buspirate_gpd_config defaults;
 static ctui_help_entry general[3];
+static ctui_help_entry log_keys[6];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
+    {"Log", log_keys, COUNT(log_keys)},
 };
+
+static ctui_help_entry entry(const buspirate_gpd_config *c,
+			     buspirate_gpd_action action, const char *text)
+{
+	return (ctui_help_entry){c->bindings[action].label, text};
+}
 
 /* The bound configuration, or the defaults. */
 static const buspirate_gpd_config *config(void)
@@ -37,6 +45,14 @@ void buspirate_gpd_help_open(buspirate_gpd_help *help)
 	general[1] = (ctui_help_entry){"Esc", "Close the shortcuts"};
 	general[2] = (ctui_help_entry){
 	    c->bindings[BUSPIRATE_GPD_ACT_QUIT].label, "Quit"};
+	log_keys[0] = entry(c, BUSPIRATE_GPD_ACT_UP, "Scroll the log up");
+	log_keys[1] = entry(c, BUSPIRATE_GPD_ACT_DOWN, "Scroll the log down");
+	log_keys[2] = entry(c, BUSPIRATE_GPD_ACT_PAGE_UP, "Scroll a page up");
+	log_keys[3] =
+	    entry(c, BUSPIRATE_GPD_ACT_PAGE_DOWN, "Scroll a page down");
+	log_keys[4] = entry(c, BUSPIRATE_GPD_ACT_TOP, "Go to the oldest line");
+	log_keys[5] = entry(c, BUSPIRATE_GPD_ACT_BOTTOM,
+			    "Go to the newest line and follow the log");
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;
