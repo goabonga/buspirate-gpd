@@ -30,10 +30,12 @@ BUILD   := build
 LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 	$(BUILD)/toml_bridge.o
 # The modules buspirate and buspirate-daemon share.
-CORE_OBJ := $(BUILD)/wire.o $(BUILD)/bp.o $(BUILD)/bytes.o $(BUILD)/state.o
+CORE_OBJ := $(BUILD)/wire.o $(BUILD)/bp.o $(BUILD)/bytes.o $(BUILD)/state.o \
+	$(BUILD)/socket.o
 LIB_OBJ += $(CORE_OBJ)
 # The modules of buspirate-daemon alone.
-DAEMON_OBJ := $(BUILD)/scan.o $(BUILD)/serial.o $(BUILD)/device.o
+DAEMON_OBJ := $(BUILD)/scan.o $(BUILD)/serial.o $(BUILD)/device.o \
+	$(BUILD)/server.o $(BUILD)/daemon.o
 # What the unit tests link besides their own sources.
 TEST_DEPS := src/config.c $(BUILD)/toml_bridge.o
 
