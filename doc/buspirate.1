@@ -22,8 +22,11 @@ buspirate \- a companion terminal application for the Bus Pirate debugging tool
 A companion terminal application for the Bus Pirate debugging tool.
 buspirate is the interface of \fBbuspirate-daemon\fR(8), which detects a
 Bus Pirate v3.6 and holds its serial port.
-It has no feature beyond what is described here yet: it does not write to a
-bus.
+It enters the HiZ, SPI, I2C and UART modes, switches the power supplies, the
+pull\-ups and the pins, and writes and reads bytes on those buses.
+The other functions of the Bus Pirate (1\-Wire, raw 2\-wire and 3\-wire,
+JTAG, the programmers, PWM, the frequency counter, the logic analyser, the
+bus sniffers and the UART bridge) are not supported.
 It needs an interactive terminal.
 .PP
 buspirate asks the daemon twice a second and shows:
@@ -91,6 +94,29 @@ only when asked.
 the Bus Pirate receives are added to the log, in hexadecimal and as text.
 They are not read while it is off, and entering a mode stops it.
 .PP
+\fBt\fR writes and reads bytes on the bus of the mode; \fBEnter\fR runs the
+operation, \fBEsc\fR or the close button gives it up.
+The bytes written and read are added to the log.
+.TP
+.B I2C
+The bytes are written to the chip at the seven bit address given (in
+hexadecimal), then as many bytes as asked are read from it; the bus is
+stopped at the first byte the chip does not acknowledge.
+.TP
+.B SPI
+CS is driven low, the bytes are written, then as many bytes as asked are
+read, and CS is released; what the chip sent while the bytes were written is
+in the log too.
+.TP
+.B UART
+The bytes are sent.
+.PP
+The bytes are typed as hexadecimal bytes (\fBa0\fR, \fB0x1f\fR), runs of
+them (\fBa01f\fR) and texts between double quotes (\fB"AT\er\en"\fR, with
+the escapes \fB\er\fR, \fB\en\fR, \fB\et\fR, \fB\e0\fR, \fB\e\e\fR and
+\fB\e"\fR), separated by spaces or commas.
+One operation writes and reads at most 256 bytes.
+.PP
 When the daemon is not running, when its socket is not open to the user, or
 when no Bus Pirate is plugged in, buspirate says so, says why, and keeps
 asking: a device or a daemon that comes back is shown again.
@@ -131,6 +157,9 @@ Drive CS high or low, in a bus mode.
 .TP
 .B c
 Change the settings of the mode.
+.TP
+.B t
+Write and read bytes on the bus.
 .TP
 .B s
 Scan the I2C bus.
@@ -200,7 +229,8 @@ Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBpage\-up\fR, \fBpage\-down\fR, \fBtop\fR, \fBbottom\fR,
 \fBmode\-hiz\fR, \fBmode\-spi\fR, \fBmode\-i2c\fR, \fBmode\-uart\fR,
 \fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR,
-\fBconfigure\fR, \fBscan\fR, \fBmonitor\fR) to a
+\fBconfigure\fR, \fBscan\fR, \fBmonitor\fR,
+\fBtransfer\fR) to a
 shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
