@@ -584,6 +584,19 @@ class DeviceTests(UiTests):
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
 
+    def test_scans_the_i2c_bus(self):
+        ui = self.session()
+        ui.keys("s")
+        ui.wait("this needs the I2C mode")
+        ui.keys("3s")
+        ui.wait("2 addresses acknowledged: 0x50 0x68", "scan: 2 addresses acknowledged: 0x50 0x68")
+        self.told(mode=bpd.SIM_I2C, power=0, pullups=0)
+        ui.keys("?")
+        ui.wait("s Scan the I2C bus")
+        ui.keys("\x1b")
+        ui.wait(gone=["Keyboard shortcuts"])
+        ui.quit()
+
     def test_a_small_terminal_keeps_working(self):
         self.plug()
         self.start_daemon()
