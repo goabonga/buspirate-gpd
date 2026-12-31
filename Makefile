@@ -32,7 +32,7 @@ LIB_OBJ := $(BUILD)/cli.o $(BUILD)/config.o $(BUILD)/help.o $(BUILD)/ui.o \
 # The modules buspirate and buspirate-daemon share.
 CORE_OBJ := $(BUILD)/wire.o $(BUILD)/bp.o $(BUILD)/bytes.o $(BUILD)/state.o \
 	$(BUILD)/socket.o
-LIB_OBJ += $(CORE_OBJ)
+LIB_OBJ += $(CORE_OBJ) $(BUILD)/client.o
 # The modules of buspirate-daemon alone.
 DAEMON_OBJ := $(BUILD)/scan.o $(BUILD)/serial.o $(BUILD)/device.o \
 	$(BUILD)/server.o $(BUILD)/daemon.o
