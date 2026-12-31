@@ -339,6 +339,20 @@ static void configure(struct ui *ui)
 	    &ui->request, &ui->state, ui->answer, sizeof(ui->answer));
 }
 
+/* Opens the dialog of the bytes to write and to read, or says why not. */
+static void transfer(struct ui *ui)
+{
+	ui->failed = false;
+	ui->answer[0] = '\0';
+	if (ui->error || !ui->state.present) {
+		run(ui, &(struct buspirate_gpd_command){
+			    .op = BUSPIRATE_GPD_OP_TRANSFER});
+		return;
+	}
+	ui->failed = !buspirate_gpd_request_transfer(
+	    &ui->request, &ui->state, ui->answer, sizeof(ui->answer));
+}
+
 static void mouse(struct ui *ui)
 {
 	struct buspirate_gpd_command command;
@@ -421,6 +435,8 @@ static bool key(struct ui *ui, int pressed)
 		run(ui, &(struct buspirate_gpd_command){
 			    .op = BUSPIRATE_GPD_OP_MONITOR,
 			    .on = !ui->state.monitor});
+	else if (action == BUSPIRATE_GPD_ACT_TRANSFER)
+		transfer(ui);
 	else if (log_key(action) && ui->log_box.height > 0)
 		ctui_logview_key(&ui->lines, log_key(action), ui->log_box.width,
 				 ui->log_box.height);

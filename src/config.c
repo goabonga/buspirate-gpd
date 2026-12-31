@@ -41,6 +41,7 @@ static const action_spec actions[BUSPIRATE_GPD_ACT_COUNT] = {
     [BUSPIRATE_GPD_ACT_CONFIGURE] = {"configure", {"c"}},
     [BUSPIRATE_GPD_ACT_SCAN] = {"scan", {"s"}},
     [BUSPIRATE_GPD_ACT_MONITOR] = {"monitor", {"m"}},
+    [BUSPIRATE_GPD_ACT_TRANSFER] = {"transfer", {"t"}},
 };
 
 static int normalize(int key)

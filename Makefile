@@ -141,9 +141,9 @@ $(BUILD)/test_view: tests/test_view.c src/view.c src/client.c src/socket.c src/s
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
 		$(LDFLAGS) -o $@ tests/test_view.c src/view.c src/client.c src/socket.c src/state.c src/wire.c src/bp.c
 
-$(BUILD)/test_request: tests/test_request.c src/request.c src/state.c src/wire.c src/bp.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
+$(BUILD)/test_request: tests/test_request.c src/request.c src/state.c src/wire.c src/bp.c src/bytes.c $(HEADERS) $(wildcard tests/*.h) | $(BUILD)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -g -fno-pie -no-pie $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all) \
-		$(LDFLAGS) -o $@ tests/test_request.c src/request.c src/state.c src/wire.c src/bp.c $(LDLIBS)
+		$(LDFLAGS) -o $@ tests/test_request.c src/request.c src/state.c src/wire.c src/bp.c src/bytes.c $(LDLIBS)
 
 format: ## Format the sources with clang-format.
 	clang-format -i $(SOURCES)
