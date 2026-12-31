@@ -110,6 +110,31 @@ The daemon never updates the firmware and never starts the bootloader.
 The pin levels and the voltage probe are read in HiZ only.
 The UART speed is sent as a divisor of the 16 MHz clock of the device, so
 the speed obtained can differ slightly from the one asked.
+.SH "SERVICE"
+\fBbuspirate-daemon.service\fR runs the daemon as the system user
+\fBbuspirate-gpd\fR, declared in \fBsysusers.d\fR, without any capability,
+without network and with no device but the USB serial ports
+(\fBttyUSB\fR).
+It is given the group that owns the serial ports, chosen when buspirate-gpd
+was built (\fBuucp\fR by default).
+.PP
+.EX
+systemd\-sysusers
+systemctl enable \-\-now buspirate\-daemon.service
+.EE
+.PP
+The socket belongs to the group \fBbuspirate-gpd\fR: its members may run
+\fBbuspirate\fR(1), and do not need to be in the group of the serial
+ports.
+.PP
+.EX
+usermod \-aG buspirate\-gpd USER
+.EE
+.PP
+A \fBpath\fR of the configuration that is not a \fBttyUSB\fR port must
+also be allowed to the service, with \fBDeviceAllow=\fR in a drop-in.
+\fBjournalctl \-u buspirate\-daemon.service\fR shows why the daemon cannot
+start.
 .SH "CONFIGURATION"
 \fB/etc/buspirate-gpd/daemon.toml\fR, or the file of \fB\-\-config\fR, is a
 TOML file with one table.
@@ -153,6 +178,9 @@ one.
 .TP
 .B /run/buspirate-gpd/buspirate-daemon.sock
 The socket of the daemon.
+.TP
+.B buspirate-daemon.service
+The systemd unit.
 .SH "NOTES"
 Not implemented: 1-Wire, raw 2-wire and 3-wire, JTAG, the PIC and AVR
 programming modes, the bus sniffers, the transparent UART bridge, PWM, the
@@ -168,4 +196,6 @@ Report bugs at
 .SH "AUTHOR"
 Chris <goabonga@pm.me>
 .SH "SEE ALSO"
-.BR buspirate (1)
+.BR buspirate (1),
+.BR systemd.exec (5),
+.BR sysusers.d (5)
