@@ -8,8 +8,8 @@ A companion terminal application for the Bus Pirate debugging tool.
 
 It is made of two programs: `buspirate-daemon`, which detects a Bus Pirate
 v3.6, holds its serial port and serves it on a Unix socket, and `buspirate`,
-the terminal interface. buspirate has no feature beyond what is described
-here yet: it does not talk to the daemon.
+the terminal interface, which shows what the daemon holds. buspirate has no
+feature beyond what is described here yet: it does not act on the device.
 
 Only the Bus Pirate v3 hardware (v3.6, and the v3a, v3b and v3.5 that run
 the same firmware) is supported; the Bus Pirate v4, v5 and v6 are not.
@@ -37,6 +37,25 @@ buspirate --check-config
 `--ascii` keeps the interface to ASCII characters, for a font without the
 other ones; `--no-color` runs it without colours, as the `NO_COLOR`
 environment variable does.
+
+buspirate asks `buspirate-daemon` twice a second, on
+`$BUSPIRATE_GPD_SOCKET` or `/run/buspirate-gpd/buspirate-daemon.sock`, and
+shows:
+
+- the Bus Pirate and its serial port, the versions of its hardware, firmware
+  and bootloader, and its chip;
+- its bus mode and the settings of that mode;
+- whether the power supplies and the pull-ups are on, and in a bus mode the
+  levels driven on AUX and CS;
+- in HiZ, the levels read on the AUX, MOSI, CLK, MISO and CS pins and the
+  voltage on the ADC probe;
+- the log of the daemon: what it did to the device and the bytes exchanged,
+  which can be scrolled.
+
+When the daemon is not running, when its socket is not open to the user, or
+when no Bus Pirate is plugged in, buspirate says so, says why — a serial port
+that did not answer as a Bus Pirate v3 is named — and keeps asking: a device
+or a daemon that comes back is shown again.
 
 ## The daemon
 
@@ -172,6 +191,13 @@ DeviceAllow=char-ttyACM rw
 | `F1`, `?` | show the keyboard shortcuts |
 | `Esc` | close the keyboard shortcuts |
 | `q`, `Ctrl+Q` | quit |
+| `Up`, `k` | scroll the log up |
+| `Down`, `j` | scroll the log down |
+| `PageUp`, `PageDown` | scroll the log by a page |
+| `Home` | go to the oldest line of the log |
+| `End` | go to the newest line and follow the log again |
+
+The mouse wheel scrolls the log too.
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -187,8 +213,8 @@ buspirate --dump-config > ~/.config/buspirate-gpd/config.toml   # start from the
 buspirate --check-config                                  # validate the file
 ```
 
-`[keybindings]` binds each action (`help`, `quit`) to a shortcut or to a list
-of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
+`page-down`, `top`, `bottom`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
