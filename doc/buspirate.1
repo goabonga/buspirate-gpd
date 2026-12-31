@@ -18,9 +18,34 @@ buspirate \- a companion terminal application for the Bus Pirate debugging tool
 .B buspirate \-\-check\-config
 .SH "DESCRIPTION"
 A companion terminal application for the Bus Pirate debugging tool.
-It has no feature beyond what is described here yet: it does not talk
-to a device.
+buspirate is the interface of \fBbuspirate-daemon\fR(8), which detects a
+Bus Pirate v3.6 and holds its serial port.
+It has no feature beyond what is described here yet: it does not act on the
+device.
 It needs an interactive terminal.
+.PP
+buspirate asks the daemon twice a second and shows:
+.IP \(bu 2
+the Bus Pirate and its serial port, the versions of its hardware, firmware
+and bootloader, and its chip;
+.IP \(bu 2
+its bus mode and the settings of that mode;
+.IP \(bu 2
+whether the power supplies and the pull-ups are on, and in a bus mode the
+levels driven on AUX and CS;
+.IP \(bu 2
+in HiZ, the levels read on the AUX, MOSI, CLK, MISO and CS pins and the
+voltage on the ADC probe;
+.IP \(bu 2
+the log of the daemon: what it did to the device and the bytes exchanged.
+.PP
+When the daemon is not running, when its socket is not open to the user, or
+when no Bus Pirate is plugged in, buspirate says so, says why, and keeps
+asking: a device or a daemon that comes back is shown again.
+A serial port that did not answer as a Bus Pirate v3 is named.
+.PP
+Only the Bus Pirate v3 hardware is supported: the v3.6, and the v3a, v3b
+and v3.5 that run the same firmware.
 .SH "KEYS"
 The default keys; the configuration can change them.
 .TP
@@ -32,6 +57,23 @@ Close the keyboard shortcuts.
 .TP
 .BR q ", " Ctrl+Q
 Quit.
+.TP
+.BR Up ", " k
+Scroll the log up.
+.TP
+.BR Down ", " j
+Scroll the log down.
+.TP
+.BR PageUp ", " PageDown
+Scroll the log by a page.
+.TP
+.B Home
+Go to the oldest line of the log.
+.TP
+.B End
+Go to the newest line and follow the log again.
+.PP
+The mouse wheel scrolls the log too.
 .SH "OPTIONS"
 .TP
 .B \-\-ascii
@@ -65,8 +107,9 @@ buspirate \-\-check\-config
 .EE
 .TP
 \fB[keybindings]\fR
-Binds each action (\fBhelp\fR, \fBquit\fR) to a shortcut or to a list of up
-to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
+Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
+\fBpage\-up\fR, \fBpage\-down\fR, \fBtop\fR, \fBbottom\fR) to a
+shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
 \fBEnter\fR, \fBTab\fR, \fBSpace\fR, \fBBackspace\fR or \fBDelete\fR.
@@ -94,6 +137,10 @@ configuration is invalid.
 Invalid command line; the usage is printed on the standard error.
 .SH "ENVIRONMENT"
 .TP
+.B BUSPIRATE_GPD_SOCKET
+The socket of buspirate-daemon; \fB/run/buspirate-gpd/buspirate-daemon.sock\fR
+when unset.
+.TP
 .B CTUI_ASCII
 When set, the same as \fB\-\-ascii\fR.
 .TP
@@ -107,6 +154,10 @@ The folder of \fBbuspirate-gpd/config.toml\fR; \fB~/.config\fR when unset.
 .B ~/.config/buspirate-gpd/config.toml
 The configuration; \fBexamples/config.toml\fR in the sources lists every
 setting with its default value.
+.TP
+.B /run/buspirate-gpd/buspirate-daemon.sock
+The socket of buspirate-daemon, open to the members of the group
+\fBbuspirate-gpd\fR.
 .SH "NOTES"
 buspirate-gpd is an independent project: it is not affiliated with, nor
 endorsed by, the maker of the Bus Pirate.
@@ -116,3 +167,5 @@ Report bugs at
 .UE .
 .SH "AUTHOR"
 Chris <goabonga@pm.me>
+.SH "SEE ALSO"
+.BR buspirate-daemon (8)
