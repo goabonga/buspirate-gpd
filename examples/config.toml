@@ -17,6 +17,7 @@ pullups = ["u"]
 aux = ["a"]
 cs = ["e"]
 probe = ["r"]
+configure = ["c"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]
