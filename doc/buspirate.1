@@ -1,7 +1,7 @@
 .\" -*- coding: utf-8 -*-
 .\" SPDX-License-Identifier: MIT
 .\" Copyright (c) 2026 Chris <goabonga@pm.me>
-.TH BUSPIRATE 1 "2026-12-31" "buspirate-gpd" "User Commands"
+.TH BUSPIRATE 1 "2027-01-01" "buspirate-gpd" "User Commands"
 .SH "NAME"
 buspirate \- a companion terminal application for the Bus Pirate debugging tool
 .SH "SYNOPSIS"
@@ -184,6 +184,11 @@ Go to the oldest line of the log.
 .TP
 .B End
 Go to the newest line and follow the log again.
+.TP
+.B f
+Follow the log, or stop following it.
+While it is not followed, which scrolling up does too, the lines on the
+screen stay where they are and the new ones are added below them.
 .PP
 The mouse wheel scrolls the log too, and a click on the name of a mode
 enters it.
@@ -230,7 +235,7 @@ Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBmode\-hiz\fR, \fBmode\-spi\fR, \fBmode\-i2c\fR, \fBmode\-uart\fR,
 \fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR,
 \fBconfigure\fR, \fBscan\fR, \fBmonitor\fR,
-\fBtransfer\fR) to a
+\fBtransfer\fR, \fBfollow\fR) to a
 shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
