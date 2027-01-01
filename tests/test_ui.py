@@ -382,11 +382,45 @@ class DeviceTests(UiTests):
         ui.wait(newest, gone=[oldest])
         ui.quit()
 
+    def log(self, ui):
+        """The lines of the log on the screen, without the frame."""
+        lines = ui.screen.lines()
+        top = ui.screen.find("Log")[0]
+        return [line.strip("\u2502\u2588| ") for line in lines[top + 1:-2]]
+
+    def switch(self, times):
+        """Adds lines to the log, as another client does."""
+        for i in range(times):
+            self.assertEqual(bpd.command(self.socket, bpd.OP_SWITCH, target=bpd.POWER,
+                                         on=i % 2 == 0)[0], bpd.OK)
+
+    def test_follows_the_log_or_not(self):
+        ui = self.session(rows=20)
+        self.switch(20)
+        ui.wait("power supplies off", "HiZ power supplies off")
+        self.assertNotIn("not followed", ui.settle(0.8))
+        ui.keys("f")
+        ui.wait("Log (not followed)")
+        held = self.log(ui)
+        # The lines added meanwhile do not move the ones being read.
+        self.assertEqual(bpd.command(self.socket, bpd.OP_MODE, mode=bpd.HIZ)[0], bpd.OK)
+        ui.settle(1.2)
+        self.assertEqual(self.log(ui), held)
+        ui.keys("f")
+        ui.wait("HiZ mode", gone=["not followed"])
+        self.assertNotEqual(self.log(ui), held)
+        # Scrolling up stops following too, and End follows again.
+        ui.keys("k")
+        ui.wait("Log (not followed)")
+        ui.keys("\x1bOF")
+        ui.wait(gone=["not followed"])
+        ui.quit()
+
     def test_the_shortcuts_list_the_log_keys(self):
         ui = self.session()
         ui.keys("?")
         ui.wait("Keyboard shortcuts", "Up / k Scroll the log up",
-                "End Go to the newest line")
+                "End Go to the newest line", "f Follow the log")
         ui.keys("\x1b")
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
