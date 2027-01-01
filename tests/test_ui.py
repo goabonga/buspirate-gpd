@@ -416,11 +416,33 @@ class DeviceTests(UiTests):
         ui.wait(gone=["not followed"])
         ui.quit()
 
+    def test_clears_the_log(self):
+        ui = self.session()
+        taken = "the supplies and the pull-ups are off"
+        ui.wait(taken)
+        other = Session(self)
+        other.wait(taken)
+        ui.keys("\x0c")
+        ui.wait("Log", gone=[taken])
+        ui.settle(1.2)
+        self.assertFalse(any(self.log(ui)))
+        # The new lines are shown, the cleared ones do not come back.
+        self.switch(1)
+        ui.wait("HiZ power supplies on", gone=[taken])
+        # The daemon and the other clients keep theirs.
+        other.wait(taken, "HiZ power supplies on")
+        other.quit()
+        # The log is still not followed once cleared.
+        ui.keys("f\x0c")
+        ui.wait("Log (not followed)", gone=["HiZ power supplies on"])
+        ui.quit()
+
     def test_the_shortcuts_list_the_log_keys(self):
         ui = self.session()
         ui.keys("?")
         ui.wait("Keyboard shortcuts", "Up / k Scroll the log up",
-                "End Go to the newest line", "f Follow the log")
+                "End Go to the newest line", "f Follow the log",
+                "Ctrl+L Clear the log")
         ui.keys("\x1b")
         ui.wait(gone=["Keyboard shortcuts"])
         ui.quit()
