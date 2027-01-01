@@ -8,7 +8,7 @@
 static const buspirate_gpd_config *bound;
 static buspirate_gpd_config defaults;
 static ctui_help_entry general[3];
-static ctui_help_entry log_keys[6];
+static ctui_help_entry log_keys[7];
 static ctui_help_entry device_keys[13];
 static const ctui_help_group groups[] = {
     {"General", general, COUNT(general)},
@@ -76,6 +76,8 @@ void buspirate_gpd_help_open(buspirate_gpd_help *help)
 	log_keys[4] = entry(c, BUSPIRATE_GPD_ACT_TOP, "Go to the oldest line");
 	log_keys[5] = entry(c, BUSPIRATE_GPD_ACT_BOTTOM,
 			    "Go to the newest line and follow the log");
+	log_keys[6] = entry(c, BUSPIRATE_GPD_ACT_FOLLOW,
+			    "Follow the log, or stop following it");
 	ctui_helpview_init(&help->view, groups, COUNT(groups));
 	help->view.title = "Keyboard shortcuts";
 	help->open = true;

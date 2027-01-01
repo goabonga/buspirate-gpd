@@ -21,6 +21,7 @@ configure = ["c"]
 scan = ["s"]
 monitor = ["m"]
 transfer = ["t"]
+follow = ["f"]
 
 # xterm-256 indexes (-1 = terminal default), names or #RRGGBB strings
 [theme]
