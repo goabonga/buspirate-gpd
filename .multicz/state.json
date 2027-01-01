@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "git_head": "a6b377409f0ce458f933d300203ac38daa0f7b37",
-  "git_head_short": "a6b3774",
-  "timestamp": "2027-01-01T13:24:16Z",
+  "git_head": "c3b79fae06cc738752bdb9a4dd26881e1d9e6e8c",
+  "git_head_short": "c3b79fa",
+  "timestamp": "2027-01-01T14:42:22Z",
   "components": {
     "buspirate-gpd": {
-      "version": "0.1.0",
-      "tag": "v0.1.0",
+      "version": "0.2.0",
+      "tag": "v0.2.0",
       "tag_sha": null
     }
   }
