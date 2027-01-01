@@ -266,9 +266,13 @@ DeviceAllow=char-ttyACM rw
 | `PageUp`, `PageDown` | scroll the log by a page |
 | `Home` | go to the oldest line of the log |
 | `End` | go to the newest line and follow the log again |
+| `f` | follow the log, or stop following it |
 
 The mouse wheel scrolls the log too, and a click on the name of a mode
 enters it.
+
+While the log is not followed, which scrolling up does too, the lines on the
+screen stay where they are and the new ones are added below them.
 
 The keys can be changed in the [configuration](#configuration).
 
@@ -286,8 +290,8 @@ buspirate --check-config                                  # validate the file
 
 `[keybindings]` binds each action (`help`, `quit`, `up`, `down`, `page-up`,
 `page-down`, `top`, `bottom`, `mode-hiz`, `mode-spi`, `mode-i2c`,
-`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`, `monitor`, `transfer`) to a
-shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
+`mode-uart`, `power`, `pullups`, `aux`, `cs`, `probe`, `configure`, `scan`, `monitor`, `transfer`,
+`follow`) to a shortcut or to a list of up to four: a printable character (`q`, `?`), `Ctrl+A` to `Ctrl+Z`, `F1`
 to `F24`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`,
 `Enter`, `Tab`, `Space`, `Backspace` or `Delete`. An empty list disables an
 action, except `quit`; a key cannot be bound to two actions.
