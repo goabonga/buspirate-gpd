@@ -440,6 +440,9 @@ static bool key(struct ui *ui, int pressed)
 			    .on = !ui->state.monitor});
 	else if (action == BUSPIRATE_GPD_ACT_TRANSFER)
 		transfer(ui);
+	else if (action == BUSPIRATE_GPD_ACT_CLEAR)
+		/* Here only: the daemon keeps its log for the others. */
+		ctui_logview_clear(&ui->lines);
 	else if (log_key(action) && ui->log_box.height > 0)
 		ctui_logview_key(&ui->lines, log_key(action), ui->log_box.width,
 				 ui->log_box.height);
