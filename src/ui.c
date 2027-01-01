@@ -287,8 +287,9 @@ static void draw(struct ui *ui)
 	y = draw_page(ui, 2) + 1;
 	ui->log_box = (ctui_rect){y + 1, 1, LINES - y - 3, COLS - 2};
 	if (ui->log_box.height > 0 && ui->log_box.width > LOG_MIN_COLS) {
-		ctui_frame_draw(y, 0, ui->log_box.height + 2, COLS, false,
-				false, "Log");
+		ctui_frame_draw(
+		    y, 0, ui->log_box.height + 2, COLS, false, false,
+		    ui->lines.follow ? "Log" : "Log (not followed)");
 		ctui_logview_draw(&ui->lines, ui->log_box.y, ui->log_box.x,
 				  ui->log_box.width, ui->log_box.height);
 	} else {
@@ -394,6 +395,8 @@ static int log_key(buspirate_gpd_action action)
 		return KEY_HOME;
 	case BUSPIRATE_GPD_ACT_BOTTOM:
 		return KEY_END;
+	case BUSPIRATE_GPD_ACT_FOLLOW:
+		return 'f';
 	default:
 		return 0;
 	}
