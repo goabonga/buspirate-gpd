@@ -189,6 +189,11 @@ Go to the newest line and follow the log again.
 Follow the log, or stop following it.
 While it is not followed, which scrolling up does too, the lines on the
 screen stay where they are and the new ones are added below them.
+.TP
+.B Ctrl+L
+Clear the log of this buspirate only: the daemon keeps its last 256 lines,
+which the others still show and which come back when buspirate is started
+again.
 .PP
 The mouse wheel scrolls the log too, and a click on the name of a mode
 enters it.
@@ -235,7 +240,8 @@ Binds each action (\fBhelp\fR, \fBquit\fR, \fBup\fR, \fBdown\fR,
 \fBmode\-hiz\fR, \fBmode\-spi\fR, \fBmode\-i2c\fR, \fBmode\-uart\fR,
 \fBpower\fR, \fBpullups\fR, \fBaux\fR, \fBcs\fR, \fBprobe\fR,
 \fBconfigure\fR, \fBscan\fR, \fBmonitor\fR,
-\fBtransfer\fR, \fBfollow\fR) to a
+\fBtransfer\fR, \fBfollow\fR,
+\fBclear\fR) to a
 shortcut or to a list of up to four: a printable character (\fBq\fR, \fB?\fR), \fBCtrl+A\fR to
 \fBCtrl+Z\fR, \fBF1\fR to \fBF24\fR, \fBUp\fR, \fBDown\fR, \fBLeft\fR,
 \fBRight\fR, \fBHome\fR, \fBEnd\fR, \fBPageUp\fR, \fBPageDown\fR,
